@@ -1,0 +1,60 @@
+%% Activity: Provider 與 Model 設定
+%% Source features:
+%%   - specs/features/provider/manage-provider.feature
+%%   - specs/features/provider/list-models.feature
+%% Actors: User, LLMProvider
+
+flowchart TD
+    Start([使用者開啟 Settings → Provider]) --> ListProviders[載入 SYSTEM_PROVIDERS<br/>+ 使用者自訂]
+    ListProviders --> Action{使用者操作？}
+
+    Action -- 啟用 / 停用 --> Toggle[切換 enabled]
+    Toggle --> SaveRedux[Redux llm.providers 更新<br/>redux-persist 寫入]
+    SaveRedux --> Action
+
+    Action -- 編輯 API Key --> InputKey[輸入 API key]
+    InputKey --> ValidateKey{非空？}
+    ValidateKey -- No --> ErrKey[錯誤：API Key 不能為空]
+    ErrKey --> InputKey
+    ValidateKey -- Yes --> SaveKey[Redux llm.providers[id].apiKey 更新]
+    SaveKey --> Action
+
+    Action -- 編輯 API Host --> InputHost[輸入 host URL]
+    InputHost --> SaveHost[Redux 更新]
+    SaveHost --> Action
+
+    Action -- 測試連線 --> TestConn[(LLMProvider<br/>OPTIONS / list-models endpoint)]
+    TestConn --> CheckResult{成功？}
+    CheckResult -- Yes --> ShowOK[顯示 "連線成功"]
+    CheckResult -- No --> ShowErr[顯示錯誤訊息]
+    ShowOK --> Action
+    ShowErr --> Action
+
+    Action -- 抓取 Models --> FetchModels[(LLMProvider<br/>GET /models 或 SDK list)]
+    FetchModels --> UpdateModels[Redux llm.providers[id].models 更新]
+    UpdateModels --> Action
+
+    Action -- 新增自訂 Provider --> NewProvider[填寫 name + type + apiHost]
+    NewProvider --> SaveCustom[Redux llm.providers push]
+    SaveCustom --> Action
+
+    Action -- 完成 --> End([離開頁面])
+
+    subgraph Special[特殊 Provider 認證]
+        S1[Anthropic OAuth] --> SOA1[IPC Anthropic_StartOAuthFlow]
+        SOA1 --> SBrowser[開瀏覽器授權]
+        SBrowser --> SCallback[Anthropic_CompleteOAuthWithCode]
+        SCallback --> SStoreToken[token 寫入 settings]
+
+        SC1[Copilot OAuth] --> SCOA[IPC Copilot_GetAuthMessage<br/>顯示 device code]
+        SCOA --> SCWait[使用者於瀏覽器輸入 code]
+        SCWait --> SCToken[Copilot_GetCopilotToken<br/>取得 token]
+
+        SCI1[CherryIN OAuth] --> SCIOA[IPC CherryIN_StartOAuthFlow]
+
+        SV[VertexAI] --> SVKey[填 service account JSON<br/>projectId / location]
+
+        SAB[AwsBedrock] --> SABKey[選 authType<br/>access key 或 IAM role]
+    end
+
+%% CiC(BDY): 特殊 Provider 流程僅標出入口，深度細節未在此 activity 全繪

@@ -1,0 +1,62 @@
+%% Activity: 資料備份與還原
+%% Source features:
+%%   - specs/features/backup/backup-restore.feature
+%% Actors: User, BackupTarget (WebDAV / S3 / Nutstore / LocalDir / LanTransfer)
+
+flowchart TD
+    Start([Settings → Data → Backup]) --> SelectTarget{選擇 target？}
+
+    SelectTarget -- WebDAV --> ConfigWebDAV[填 URL + username + password]
+    SelectTarget -- S3 --> ConfigS3[填 endpoint + bucket + key + secret]
+    SelectTarget -- Nutstore --> SSO[Nutstore_GetSsoUrl → 開瀏覽器]
+    SelectTarget -- LocalDir --> ChooseDir[App_Select 選資料夾]
+    SelectTarget -- LanTransfer --> Discover[bonjour 探索區網裝置]
+
+    ConfigWebDAV --> CheckConn[IPC Backup_CheckConnection]
+    ConfigS3 --> CheckS3[IPC Backup_CheckS3Connection]
+    SSO --> NutToken[取得 token]
+    NutToken --> CheckNut[Backup_CheckConnection]
+    ChooseDir --> Ready[Target 就緒]
+    Discover --> SelectPeer[使用者選 peer]
+    SelectPeer --> Ready
+    CheckConn --> CheckResult{連線成功？}
+    CheckS3 --> CheckResult
+    CheckNut --> CheckResult
+    CheckResult -- No --> ShowErr[顯示連線失敗]
+    ShowErr --> SelectTarget
+    CheckResult -- Yes --> Ready
+
+    Ready --> Op{操作？}
+
+    Op -- 備份 --> Backup[Backup_BackupToXxx]
+    Backup --> Bundle[打包 settings + Dexie 匯出 + redux-persist]
+    Bundle --> Upload[上傳 / 寫入 target]
+    Upload --> Progress[(BackupProgress 事件<br/>持續推送至 renderer)]
+    Progress --> BackupDone{完成？}
+    BackupDone -- Yes --> ToastOK[顯示 "備份成功"]
+    ToastOK --> Op
+    BackupDone -- No --> ToastErr[顯示錯誤]
+    ToastErr --> Op
+
+    Op -- 列出 --> ListBackups[Backup_ListXxxFiles]
+    ListBackups --> ShowList[依時間遞減顯示]
+    ShowList --> Op
+
+    Op -- 還原 --> ChooseBackup[選擇某備份檔]
+    ChooseBackup --> Confirm{使用者確認<br/>覆蓋現有資料？}
+    Confirm -- No --> Op
+    Confirm -- Yes --> Download[從 target 下載 zip]
+    Download --> ResetStore[重置 Redux store]
+    ResetStore --> Import[匯入 settings + Dexie + redux-persist]
+    Import --> RestoreProg[(RestoreProgress 事件)]
+    RestoreProg --> RestoreDone{完成？}
+    RestoreDone -- Yes --> Relaunch[IPC App_RelaunchApp]
+    RestoreDone -- No --> ToastRestoreErr[錯誤]
+    Relaunch --> End([App 重啟])
+    ToastRestoreErr --> Op
+
+    Op -- 刪除遠端備份 --> Delete[Backup_DeleteXxxFile]
+    Delete --> Op
+
+%% CiC(GAP): 還原後是否一定 relaunch
+%% CiC(BDY): 每種 target 的 delta backup / incremental 行為未在此 activity 描繪

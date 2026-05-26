@@ -1,0 +1,74 @@
+%% Activity: HTTP API Server 生命週期 + 對外請求流程
+%% Source features:
+%%   - specs/features/api-server/manage-api-server.feature
+%% Actors: User (Cherry GUI), External Client (IDE / 第三方 app), Internal Cherry services
+
+flowchart TD
+    subgraph LCycle[生命週期管理（透過 Cherry GUI）]
+        Start([Settings → API Server]) --> Config[app_settings.apiServerConfig<br/>host / port / enabled / apiKey]
+        Config --> Op{操作？}
+
+        Op -- 啟動 --> CheckPort{port 1024-65535？}
+        CheckPort -- No --> ShowErr[顯示錯誤]
+        ShowErr --> Config
+        CheckPort -- Yes --> Start1[IPC ApiServer_Start]
+        Start1 --> Listen[Express app.listen]
+        Listen --> Broadcast[broadcast ApiServer_Ready]
+        Broadcast --> Op
+
+        Op -- 停止 --> Stop1[IPC ApiServer_Stop]
+        Stop1 --> Close[server.close]
+        Close --> Op
+
+        Op -- 重啟 --> Restart[ApiServer_Restart = Stop + Start]
+        Restart --> Op
+
+        Op -- 查詢狀態 --> GetStatus[ApiServer_GetStatus]
+        GetStatus --> Op
+    end
+
+    subgraph Request[外部 Client 請求流程]
+        Client[(External Client<br/>POST /v1/chat/completions)] --> Auth{帶 Bearer token？}
+        Auth -- No --> Err401a[回 401]
+        Auth -- 錯誤 token --> Err401b[回 401]
+        Auth -- 正確 --> Route{Endpoint？}
+
+        Route -- /health --> NoAuth[公開 — 直接回 200]
+        Route -- /api-docs --> NoAuth2[公開 — Swagger UI]
+
+        Route -- /v1/chat/completions --> ChatHandler[chatRoutes.handler]
+        ChatHandler --> ResolveProvider[從 model id 解析 provider:model]
+        ResolveProvider --> InvokeAI[呼叫 @cherrystudio/ai-core HubProvider]
+        InvokeAI --> ProviderAPI[(LLMProvider)]
+        ProviderAPI --> StreamResp[串流回 SSE 給 client]
+        StreamResp --> ClientDone[Client 接收完成]
+
+        Route -- /v1/messages --> MsgHandler[messagesRoutes]
+        MsgHandler --> AnthropicSimilar[類似流程<br/>Anthropic-compatible 格式]
+
+        Route -- /v1/models --> ModelsHandler[modelsRoutes]
+        ModelsHandler --> ListModels[列出所有啟用 providers 的 models]
+        ListModels --> ClientDone
+
+        Route -- /v1/agents --> AgentsHandler[agentsRoutes<br/>SQLite CRUD]
+        Route -- /v1/agents/:id/sessions/:sid/messages --> SessionHandler[session messages<br/>支援 long-poll]
+        Route -- /v1/mcps --> McpHandler[mcpRoutes 列表 + proxy]
+        Route -- /v1/mcps/:id/mcp --> McpProxy[forward 到對應 MCPServer]
+        Route -- /v1/channels --> ChannelsHandler
+        Route -- /v1/tasks --> TasksHandler
+        Route -- /v1/knowledge-bases --> KBHandler
+        Route -- /v1/knowledge-bases/search --> KBSearchHandler[呼叫 KnowledgeService.search]
+
+        AgentsHandler --> ClientDone
+        SessionHandler --> ClientDone
+        McpHandler --> ClientDone
+        McpProxy --> ClientDone
+        ChannelsHandler --> ClientDone
+        TasksHandler --> ClientDone
+        KBHandler --> ClientDone
+        KBSearchHandler --> ClientDone
+        AnthropicSimilar --> ClientDone
+    end
+
+%% CiC(GAP): rate limiting / IP allow-list 規則未細描
+%% CiC(BDY): /:provider/v1/messages 的 provider-scoped 路由分支未細繪

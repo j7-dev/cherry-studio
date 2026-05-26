@@ -1,0 +1,563 @@
+// =============================================================================
+// Cherry Studio — Entity Relationship Model (Snapshot)
+// =============================================================================
+// 來源：
+//   - SQLite (Drizzle): src/main/services/agents/database/schema/*.ts
+//   - IndexedDB (Dexie): src/renderer/src/databases/index.ts (v10)
+//   - Redux persist (logical entities): src/renderer/src/store/*.ts
+//
+// 注意：
+//   * Cherry Studio 目前資料分散在三層儲存（SQLite + IndexedDB + Redux persist）。
+//   * 本 DBML 將三層整合為單一邏輯模型，以「來源」註解標示原始 storage。
+//   * SQLite 僅用於 agents 子系統（v2 refactor in progress）。
+//   * IndexedDB 為主要 user data 儲存。
+//   * Redux persist 為設定 / 配置層級資料（assistants / providers / mcp servers 等）。
+//
+// CiC(GAP): v2 將大量重構此資料模型，本快照僅反映 main branch 現況。
+// =============================================================================
+
+Project cherry_studio {
+  database_type: 'mixed (sqlite + indexeddb + json-persist)'
+  Note: '''
+    Cherry Studio 三層儲存的整合 ERM。
+    enum / table 命名沿用原始 schema，不重新標準化。
+  '''
+}
+
+// -----------------------------------------------------------------------------
+// SQLite — Agents subsystem (Drizzle ORM + LibSQL)
+// 路徑: {userData}/Data/agents.db
+// -----------------------------------------------------------------------------
+
+Table agents {
+  id text [pk, note: 'UUID']
+  type text [not null, note: 'agent type discriminator']
+  name text [not null]
+  description text [null]
+  deleted_at text [null, note: 'soft delete']
+  accessible_paths text [null, note: 'JSON array of allowed directories']
+  instructions text [null, note: 'system prompt']
+  model text [not null, note: 'main model id']
+  plan_model text [null, note: 'optional plan/thinking model id']
+  small_model text [null, note: 'optional small/fast model id']
+  mcps text [null, note: 'JSON array of MCP tool ids']
+  allowed_tools text [null, note: 'JSON array of allowed tool ids (whitelist)']
+  configuration text [null, note: 'JSON, extensible settings']
+  sort_order integer [not null, default: 0]
+  created_at text [not null]
+  updated_at text [not null]
+
+  indexes {
+    name [name: 'idx_agents_name']
+    type [name: 'idx_agents_type']
+    created_at [name: 'idx_agents_created_at']
+    sort_order [name: 'idx_agents_sort_order']
+  }
+}
+
+Table sessions {
+  id text [pk]
+  agent_type text [not null]
+  agent_id text [not null, ref: > agents.id, note: 'cascade delete']
+  name text [not null]
+  description text [null]
+  accessible_paths text [null]
+  instructions text [null]
+  model text [not null]
+  plan_model text [null]
+  small_model text [null]
+  mcps text [null]
+  allowed_tools text [null]
+  slash_commands text [null, note: 'JSON array of slash command objects from SDK init']
+  configuration text [null]
+  sort_order integer [not null, default: 0]
+  created_at text [not null]
+  updated_at text [not null]
+
+  indexes {
+    created_at [name: 'idx_sessions_created_at']
+    agent_id [name: 'idx_sessions_agent_id']
+    model [name: 'idx_sessions_model']
+    sort_order [name: 'idx_sessions_sort_order']
+  }
+}
+
+Table session_messages {
+  id integer [pk, increment]
+  session_id text [not null, ref: > sessions.id, note: 'cascade delete']
+  role text [not null, note: 'user | agent | system | tool']
+  content text [not null, note: 'JSON structured data']
+  agent_session_id text [default: '']
+  metadata text [null, note: 'optional JSON metadata']
+  created_at text [not null]
+  updated_at text [not null]
+
+  indexes {
+    session_id [name: 'idx_session_messages_session_id']
+    created_at [name: 'idx_session_messages_created_at']
+    updated_at [name: 'idx_session_messages_updated_at']
+  }
+}
+
+Table skills {
+  id text [pk, note: 'UUID auto-generated']
+  name text [not null]
+  description text [null]
+  folder_name text [not null, unique]
+  source text [not null, note: 'marketplace | local | zip']
+  source_url text [null]
+  namespace text [null, note: 'e.g. @owner/repo/skill-name']
+  author text [null]
+  tags text [null, note: 'JSON array']
+  content_hash text [not null, note: 'SHA-256 of SKILL.md']
+  is_enabled integer [not null, default: 1, note: 'legacy; now per-agent in agent_skills']
+  created_at integer [not null, note: 'epoch ms']
+  updated_at integer [not null, note: 'epoch ms']
+
+  indexes {
+    source [name: 'idx_skills_source']
+    is_enabled [name: 'idx_skills_is_enabled']
+  }
+}
+
+Table agent_skills {
+  agent_id text [not null, ref: > agents.id, note: 'cascade']
+  skill_id text [not null, ref: > skills.id, note: 'cascade']
+  is_enabled integer [not null, default: 0, note: 'per-agent enablement']
+  created_at integer [not null]
+  updated_at integer [not null]
+
+  indexes {
+    (agent_id, skill_id) [pk]
+    agent_id [name: 'idx_agent_skills_agent_id']
+    skill_id [name: 'idx_agent_skills_skill_id']
+  }
+}
+
+Table channels {
+  id text [pk, note: 'UUID auto-generated']
+  type text [not null, note: 'telegram | feishu | qq | wechat | discord | slack']
+  name text [not null]
+  agent_id text [null, ref: > agents.id, note: 'set null on agent delete']
+  session_id text [null, ref: > sessions.id, note: 'set null on session delete']
+  config text [not null, note: 'JSON-typed ChannelConfig (provider-specific)']
+  is_active integer [not null, default: 1]
+  active_chat_ids text [default: '[]', note: 'JSON array']
+  permission_mode text [null, note: 'default | acceptEdits | bypassPermissions | plan']
+  created_at integer [null]
+  updated_at integer [null]
+
+  indexes {
+    agent_id [name: 'channels_agent_id_idx']
+    type [name: 'channels_type_idx']
+    session_id [name: 'channels_session_id_idx']
+  }
+}
+
+Table channel_task_subscriptions {
+  channel_id text [not null, ref: > channels.id, note: 'cascade']
+  task_id text [not null, ref: > scheduled_tasks.id, note: 'cascade']
+
+  indexes {
+    (channel_id, task_id) [pk]
+    channel_id [name: 'cts_channel_id_idx']
+    task_id [name: 'cts_task_id_idx']
+  }
+}
+
+Table scheduled_tasks {
+  id text [pk]
+  agent_id text [not null, ref: > agents.id, note: 'cascade']
+  name text [not null]
+  prompt text [not null]
+  schedule_type text [not null, note: 'cron | interval | once']
+  schedule_value text [not null, note: 'cron expression / ms / ISO timestamp']
+  timeout_minutes integer [not null, default: 2]
+  next_run text [null]
+  last_run text [null]
+  last_result text [null]
+  status text [not null, default: 'active', note: 'active | paused | completed']
+  created_at text [not null]
+  updated_at text [not null]
+
+  indexes {
+    agent_id [name: 'idx_tasks_agent_id']
+    next_run [name: 'idx_tasks_next_run']
+    status [name: 'idx_tasks_status']
+  }
+}
+
+Table task_run_logs {
+  id integer [pk, increment]
+  task_id text [not null, ref: > scheduled_tasks.id, note: 'cascade']
+  session_id text [null]
+  run_at text [not null]
+  duration_ms integer [not null]
+  status text [not null, note: 'success | error']
+  result text [null]
+  error text [null]
+
+  indexes {
+    task_id [name: 'idx_task_run_logs_task_id']
+  }
+}
+
+Table migrations {
+  version integer [pk]
+  tag text [not null]
+  executed_at integer [not null]
+}
+
+// -----------------------------------------------------------------------------
+// IndexedDB (Dexie) — Renderer user data
+// 來源：src/renderer/src/databases/index.ts (v10)
+// -----------------------------------------------------------------------------
+
+Table files {
+  id text [pk, note: 'IndexedDB primary key']
+  name text [note: 'display name']
+  origin_name text
+  path text [note: 'absolute path on disk']
+  size integer
+  ext text [note: 'file extension']
+  type text [note: 'file type discriminator']
+  created_at text
+  count integer [note: 'reference count (used by N messages/topics)']
+  Note: 'Dexie store: files (id, name, origin_name, path, size, ext, type, created_at, count)'
+}
+
+Table topics {
+  id text [pk, unique, note: 'Dexie &id']
+  // 注意：messages 為 BLOB JSON array of NewMessage[]，Dexie 內 inline 儲存
+  messages text [note: 'JSON array of NewMessage (referenced by assistant_id loosely)']
+  Note: 'Dexie store: topics (&id). messages: NewMessage[] inline.'
+}
+
+Table message_blocks {
+  id text [pk]
+  messageId text [ref: > topics.id, note: 'logical FK to topics.messages[].id (not enforced by Dexie)']
+  file_id text [ref: > files.id, note: 'nested key file.id; optional']
+  Note: 'Dexie store: message_blocks (id, messageId, file.id). Block represents one segment of a message.'
+}
+
+Table knowledge_notes {
+  id text [pk, unique]
+  baseId text [note: 'FK → knowledge_bases.id (Redux persist)']
+  type text [note: 'note type discriminator']
+  content text
+  created_at text
+  updated_at text
+  Note: 'Dexie store: knowledge_notes (&id, baseId, type, content, created_at, updated_at)'
+}
+
+Table translate_history {
+  id text [pk, unique]
+  sourceText text
+  targetText text
+  sourceLanguage text
+  targetLanguage text
+  createdAt text
+  Note: 'Dexie store: translate_history'
+}
+
+Table translate_languages {
+  id text [pk, unique]
+  langCode text
+  Note: 'Dexie store: translate_languages (custom user-added languages)'
+}
+
+Table quick_phrases {
+  id text [pk]
+  Note: 'Dexie store: quick_phrases (id)'
+}
+
+Table dexie_settings {
+  id text [pk, unique]
+  value text [note: 'arbitrary JSON value']
+  Note: 'Dexie store: settings (&id, value). Generic key-value blob.'
+}
+
+// -----------------------------------------------------------------------------
+// Redux persist — Configuration / domain entities
+// 來源：src/renderer/src/store/*.ts (slices) — 經 redux-persist 落 localStorage key 'cherry-studio'
+// 注意：以邏輯資料表呈現，物理上是 JSON in localStorage。
+// -----------------------------------------------------------------------------
+
+Table assistants {
+  id text [pk]
+  name text
+  prompt text
+  model_id text [note: 'FK → models.id (logical)']
+  default_model text
+  topics text [note: 'JSON array of topic ids']
+  settings text [note: 'JSON: temperature, contextCount, enableMaxTokens, maxTokens, streamOutput']
+  type text [note: 'assistant | agent (legacy v2 separation)']
+  Note: 'Redux slice: assistants. Persisted.'
+}
+
+Table assistant_presets {
+  id text [pk]
+  // 結構同 assistants 但作為 template
+  Note: 'Redux slice: assistants.presets'
+}
+
+Table providers {
+  id text [pk, note: 'openai | anthropic | google | ollama | ...']
+  name text
+  apiKey text [note: 'encrypted in transit; stored in plain in localStorage']
+  apiHost text
+  apiVersion text [note: 'optional (azure)']
+  models text [note: 'JSON array of Model']
+  isSystem integer
+  enabled integer
+  type text [note: 'openai | anthropic | gemini | aws-bedrock | vertexai | ...']
+  Note: 'Redux slice: llm.providers. Persisted.'
+}
+
+Table models {
+  id text [pk]
+  provider text [ref: > providers.id]
+  name text
+  group text [note: 'free / paid / vision / etc.']
+  capabilities text [note: 'JSON: vision / function_calling / reasoning / etc.']
+  Note: 'Embedded inside providers.models JSON. Logical entity for reference.'
+}
+
+Table mcp_servers {
+  id text [pk]
+  name text
+  type text [note: 'stdio | sse | streamableHttp | inMemory']
+  command text [note: 'for stdio']
+  args text [note: 'JSON array']
+  env text [note: 'JSON object']
+  url text [note: 'for sse / streamableHttp']
+  isActive integer
+  is_builtin integer [note: 'true for filesystem / 其他內建']
+  config text [note: 'JSON: additional per-server config']
+  Note: 'Redux slice: mcp.servers. Persisted.'
+}
+
+Table knowledge_bases {
+  id text [pk]
+  name text
+  model_id text [note: 'embedding model id, FK → models.id (logical)']
+  rerank_model_id text [null]
+  dimensions integer
+  document_count integer
+  chunk_size integer
+  chunk_overlap integer
+  threshold real
+  rerank_threshold real
+  preprocess_provider text [null]
+  items text [note: 'JSON array of KnowledgeItem (file | directory | url | sitemap | note | video)']
+  created_at integer
+  updated_at integer
+  Note: 'Redux slice: knowledge.bases. Persisted.'
+}
+
+Table knowledge_items {
+  id text [pk]
+  baseId text [ref: > knowledge_bases.id]
+  type knowledge_item_type [not null]
+  content text [note: 'file metadata / url / note text / etc.']
+  processingStatus processing_status
+  uniqueId text [null]
+  created_at integer
+  updated_at integer
+  Note: 'Embedded inside knowledge_bases.items JSON.'
+}
+
+Table memory {
+  id text [pk]
+  // Mem0-style memory entries — config 也存於此 slice
+  Note: 'Redux slice: memory. Persisted. Uses MemoryService + Memory_* IPC channels.'
+}
+
+Table paintings {
+  id text [pk]
+  namespace text [note: 'siliconflow / dmxapi / tokenflux / zhipu / aihubmix_image_generate / aihubmix_image_remix / aihubmix_image_edit / aihubmix_image_upscale / openai_image_generate / openai_image_edit / ovms / ppio_draw / ppio_edit']
+  prompt text
+  negativePrompt text [null]
+  imageSize text
+  numImages integer
+  seed text [null]
+  files text [note: 'JSON array of FileMetadata for generated images']
+  status text [note: 'pending | success | failed']
+  created_at integer
+  Note: 'Redux slice: paintings (multi-namespace array). Persisted.'
+}
+
+Table websearch {
+  id text [pk, note: 'provider id (tavily | exa | searxng | bing-free | etc.)']
+  apiKey text [null]
+  apiHost text [null]
+  enabled integer
+  Note: 'Redux slice: websearch. Persisted.'
+}
+
+Table shortcuts {
+  key text [pk, note: 'shortcut id (e.g. toggle_show_assistants)']
+  combination text [note: 'e.g. CmdOrCtrl+Shift+A']
+  enabled integer
+  Note: 'Redux slice: shortcuts. Persisted.'
+}
+
+Table minapps {
+  id text [pk]
+  name text
+  url text
+  logo text
+  Note: 'Redux slice: minapps. Persisted.'
+}
+
+Table tabs {
+  id text [pk]
+  title text
+  url text
+  active integer
+  Note: 'Redux slice: tabs. NOT persisted (runtime only).'
+}
+
+Table app_settings {
+  key text [pk, note: 'pseudo-table — settings 是巨大的物件，欄位繁多']
+  value text
+  Note: '''
+    Redux slice: settings. Persisted.
+    包含: theme, language, sendMessageShortcut, sidebarIcons, openAIServiceTier,
+    apiServerConfig, nutstoreSyncRuntime, customCss, userTheme, ...
+    （超過 50 個設定項，此處不一一列出）
+  '''
+}
+
+// -----------------------------------------------------------------------------
+// Enums
+// -----------------------------------------------------------------------------
+
+Enum agent_role {
+  user
+  agent
+  system
+  tool
+}
+
+Enum channel_type {
+  telegram
+  feishu
+  qq
+  wechat
+  discord
+  slack
+}
+
+Enum channel_permission_mode {
+  default
+  acceptEdits
+  bypassPermissions
+  plan
+}
+
+Enum schedule_type {
+  cron
+  interval
+  once
+}
+
+Enum task_status {
+  active
+  paused
+  completed
+}
+
+Enum task_run_status {
+  success
+  error
+}
+
+Enum skill_source {
+  marketplace
+  local
+  zip
+}
+
+Enum mcp_server_type {
+  stdio
+  sse
+  streamableHttp
+  inMemory
+}
+
+Enum knowledge_item_type {
+  file
+  directory
+  url
+  sitemap
+  note
+  video
+}
+
+Enum processing_status {
+  pending
+  processing
+  completed
+  failed
+}
+
+Enum provider_type {
+  openai
+  anthropic
+  gemini
+  'aws-bedrock'
+  vertexai
+  azure
+  mistral
+  ollama
+  perplexity
+  xai
+  huggingface
+  cerebras
+  openrouter
+  copilot
+  togetherai
+  groq
+  cohere
+  'voyage-ai'
+  silicon
+  dmxapi
+  ppio
+  tokenflux
+}
+
+Enum painting_namespace {
+  siliconflow_paintings
+  dmxapi_paintings
+  tokenflux_paintings
+  zhipu_paintings
+  aihubmix_image_generate
+  aihubmix_image_remix
+  aihubmix_image_edit
+  aihubmix_image_upscale
+  openai_image_generate
+  openai_image_edit
+  ovms_paintings
+  ppio_draw
+  ppio_edit
+}
+
+Enum backup_target_type {
+  WebDAV
+  Nutstore
+  S3
+  LocalDir
+  LanTransfer
+}
+
+// -----------------------------------------------------------------------------
+// CiC（待用戶確認）
+// -----------------------------------------------------------------------------
+// CiC(GAP): topics.messages 與 message_blocks 的關聯非 Dexie 強制 FK，需 runtime 維護。
+// CiC(GAP): knowledge_items 的 vector embedding 實際存於 @cherrystudio/embedjs 管理的
+//           libsql vector store，未列入本 ERM；如需可補。
+// CiC(GAP): SQLite agents 與 Redux assistants 在 v1 為兩套系統（v2 將統一），
+//           本 ERM 未建立兩者間 FK；待 v2 refactor 完成後重新評估。
+// CiC(ASM): channels.config 的 polymorphic JSON shape（telegram/feishu/qq/wechat/
+//           discord/slack 各有獨立 Zod schema），詳見 channelConfig.ts。

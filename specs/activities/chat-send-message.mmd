@@ -1,0 +1,59 @@
+%% Activity: 與 Assistant 對話（送出訊息）
+%% Source features:
+%%   - specs/features/chat/send-message.feature
+%%   - specs/features/chat/list-topics.feature
+%% Actors: User, LLMProvider (Third party)
+%% NOTE: 此圖反映 main branch 現況快照（v2 refactor in progress）
+
+flowchart TD
+    Start([使用者開啟 Home 頁面]) --> SelectAssistant{已選定 Assistant？}
+    SelectAssistant -- No --> AutoPickFirst[自動載入 assistants[0]]
+    SelectAssistant -- Yes --> SelectTopic
+    AutoPickFirst --> SelectTopic{已選定 Topic？}
+    SelectTopic -- No --> AutoCreate[自動建立 / 載入第一個 topic]
+    SelectTopic -- Yes --> InputView
+    AutoCreate --> InputView
+
+    InputView[Inputbar 顯示]
+    InputView --> InputAction{使用者操作？}
+
+    InputAction -- 輸入文字 --> InputText[更新 Inputbar state]
+    InputAction -- 附加檔案 --> AttachFile[呼叫 File_Upload<br/>檔案複製進 Dexie files]
+    InputAction -- 引用 KB --> RefKB[選擇 knowledge base]
+    InputAction -- 點 Send --> ValidateInput
+
+    InputText --> InputAction
+    AttachFile --> InputAction
+    RefKB --> InputAction
+
+    ValidateInput{內容非空？}
+    ValidateInput -- No --> ShowError[顯示錯誤<br/>訊息內容不能為空]
+    ShowError --> InputAction
+
+    ValidateInput -- Yes --> CreateUserMsg[建立 role=user message<br/>寫入 topics + message_blocks]
+    CreateUserMsg --> CreatePlaceholder[建立 role=assistant placeholder]
+    CreatePlaceholder --> CallProvider[(LLMProvider<br/>呼叫 stream API)]
+
+    CallProvider --> Stream{串流回傳？}
+    Stream -- chunk --> UpdateBlock[逐步更新 assistant message<br/>text/tool_call/image block]
+    UpdateBlock --> Stream
+    Stream -- tool_call --> CheckAuth{需 manual approval？}
+    CheckAuth -- Yes --> WaitAuth[等待 toolPermissions 回應]
+    WaitAuth -- 同意 --> CallTool[呼叫 IPC Mcp_CallTool]
+    WaitAuth -- 拒絕 --> MarkRejected[message block status=rejected]
+    CheckAuth -- No --> CallTool
+    CallTool --> InjectResult[將 tool result 注入對話]
+    InjectResult --> CallProvider
+    MarkRejected --> End
+
+    Stream -- done --> Finalize[message status=success<br/>寫入 Dexie]
+    Finalize --> End([完成])
+
+    Stream -- error --> MarkFailed[message status=error<br/>顯示錯誤]
+    MarkFailed --> End
+
+    Stream -- 使用者中斷 --> Abort[中斷 stream<br/>message status=aborted]
+    Abort --> End
+
+%% CiC(GAP): aborted 狀態的精確 schema / 是否保留部分內容需確認
+%% CiC(GAP): topic 自動命名觸發時機未繪入此 activity（屬於 AssistantService 邏輯）

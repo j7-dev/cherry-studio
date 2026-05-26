@@ -1,0 +1,43 @@
+%% Activity: Assistant（與 Preset）管理
+%% Source features:
+%%   - specs/features/assistant/manage-assistant.feature
+%% Actors: User
+
+flowchart TD
+    Start([Settings → Assistant / Home Sidebar]) --> Action{操作？}
+
+    Action -- 建立新 Assistant --> SelectMode{選擇來源？}
+    SelectMode -- 從零建立 --> NewBlank[空白表單<br/>name + prompt + model]
+    SelectMode -- 從 Preset 複製 --> SelectPreset[挑選 preset]
+
+    NewBlank --> Validate{name + model 齊全？}
+    SelectPreset --> CopyPreset[複製欄位<br/>產生新 id]
+    CopyPreset --> Validate
+
+    Validate -- No --> ErrCreate[顯示錯誤]
+    ErrCreate --> NewBlank
+    Validate -- Yes --> InitSettings[套用 DEFAULT_ASSISTANT_SETTINGS]
+    InitSettings --> RedAdd[Redux assistants.unshift]
+    RedAdd --> Persist[(redux-persist 寫入 localStorage)]
+    Persist --> Action
+
+    Action -- 編輯 Assistant --> OpenSettings[開啟 AssistantSettings drawer]
+    OpenSettings --> EditField{修改欄位？}
+    EditField -- name / prompt / model --> UpdateField[Redux updateAssistant]
+    EditField -- temperature / contextCount / streamOutput --> UpdateSettings[Redux updateAssistantSettings]
+    UpdateField --> Persist
+    UpdateSettings --> Persist
+
+    Action -- 刪除 Assistant --> Confirm{使用者確認？}
+    Confirm -- No --> Action
+    Confirm -- Yes --> RemoveAssistant[Redux removeAssistant]
+    RemoveAssistant --> CleanTopics[Dexie topics 刪除該 assistant 之 topics]
+    CleanTopics --> Persist
+
+    Action -- 排序 / Tag --> ReorderOrTag[updateAssistants / tagsOrder / collapsedTags]
+    ReorderOrTag --> Persist
+
+    Action -- 完成 --> End([離開])
+
+%% CiC(GAP): 刪除 Assistant 是否一定刪除 topics（或標 orphan）需驗證 source
+%% CiC(BDY): unifiedListOrder（agent + assistant 混排，v2 deprecated）未在此 activity 描繪

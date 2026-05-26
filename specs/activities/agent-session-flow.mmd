@@ -1,0 +1,71 @@
+%% Activity: Agent v2 Session 流程
+%% Source features:
+%%   - specs/features/agents/manage-agent.feature
+%%   - specs/features/agents/agent-session.feature
+%%   - specs/features/agents/scheduled-task.feature
+%% Actors: User, LLMProvider, MCPServer
+%% NOTE: Agents 子系統 v2 重構進行中
+
+flowchart TD
+    subgraph Mgmt[Agent 管理]
+        UStart([使用者透過 GUI 或 API]) --> CreateAgent[POST /v1/agents<br/>name + model + instructions]
+        CreateAgent --> ValidateAgent{name + model<br/>齊備？}
+        ValidateAgent -- No --> Err400[回傳 400]
+        ValidateAgent -- Yes --> SQLiteInsert[(SQLite<br/>agents 表 INSERT)]
+        SQLiteInsert --> Return201[回傳 201 + agent.id]
+        Return201 --> AgentReady
+    end
+
+    subgraph Session[Session 對話]
+        AgentReady[Agent 可用] --> CreateSession[POST /v1/agents/:id/sessions]
+        CreateSession --> SQLiteSession[(SQLite<br/>sessions INSERT<br/>FK→agents)]
+        SQLiteSession --> SubscribeStream[IPC AgentSessionStream_Subscribe]
+
+        SubscribeStream --> PostMsg[POST /v1/agents/:id/sessions/:sid/messages]
+        PostMsg --> CheckSession{session 屬於該 agent？}
+        CheckSession -- No --> Err404[回傳 404]
+        CheckSession -- Yes --> InsertUserMsg[(SQLite session_messages<br/>INSERT role=user)]
+        InsertUserMsg --> InvokeAgent[呼叫 @anthropic-ai/claude-agent-sdk<br/>或對應 SDK]
+        InvokeAgent --> StreamLoop{stream chunk？}
+        StreamLoop -- text/tool_use --> PushChunk[IPC AgentSessionStream_Chunk<br/>推送至 renderer]
+        PushChunk --> StreamLoop
+        StreamLoop -- tool_use --> CheckPerm{permission_mode}
+        CheckPerm -- default --> AskUser[等使用者授權]
+        CheckPerm -- bypassPermissions --> CallTool[直接呼叫 MCP tool]
+        CheckPerm -- acceptEdits --> CheckEditOnly{是 edit 類型？}
+        CheckEditOnly -- Yes --> CallTool
+        CheckEditOnly -- No --> AskUser
+        AskUser -- 同意 --> CallTool
+        AskUser -- 拒絕 --> RejectTool[tool call 拒絕]
+        CallTool --> McpExec[(MCPServer 執行)]
+        McpExec --> ContinueGen[(LLMProvider 繼續)]
+        RejectTool --> ContinueGen
+        ContinueGen --> StreamLoop
+
+        StreamLoop -- done --> InsertAgentMsg[(SQLite session_messages<br/>INSERT role=agent)]
+        InsertAgentMsg --> WaitNext[等待下一輪 user message]
+        WaitNext --> PostMsg
+
+        StreamLoop -- abort --> HandleAbort[IPC AgentSessionStream_Abort<br/>標記 aborted]
+        HandleAbort --> WaitNext
+    end
+
+    subgraph Tasks[Scheduled Task]
+        TaskCreate[POST /v1/tasks<br/>agent_id + schedule_type + value] --> ValidateSchedule{schedule 合法？}
+        ValidateSchedule -- No --> ErrTask[400]
+        ValidateSchedule -- Yes --> CalcNext[計算 next_run]
+        CalcNext --> InsertTask[(SQLite scheduled_tasks INSERT)]
+        InsertTask --> Scheduler{排程器到時觸發}
+        Scheduler --> TriggerAgent[建立 session 並送 prompt]
+        TriggerAgent --> AgentRun[等 agent 完成]
+        AgentRun --> CheckTimeout{超過 timeout_minutes？}
+        CheckTimeout -- Yes --> AbortAgent[中斷]
+        CheckTimeout -- No --> Done
+        AbortAgent --> LogError[(SQLite task_run_logs<br/>status=error)]
+        Done[(SQLite task_run_logs<br/>status=success)]
+        LogError --> UpdateLastRun[scheduled_tasks.last_run 更新]
+        Done --> UpdateLastRun
+    end
+
+%% CiC(GAP): aborted state 儲存位置（content vs metadata）
+%% CiC(BDY): channels 對 agent 的 webhook trigger 路徑未繪入

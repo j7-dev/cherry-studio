@@ -1,0 +1,61 @@
+%% Activity: MCP Server 生命週期 + Tool Call 授權流程
+%% Source features:
+%%   - specs/features/mcp/manage-mcp-server.feature
+%%   - specs/features/mcp/call-mcp-tool.feature
+%% Actors: User, MCPServer (third-party), LLMProvider
+
+flowchart TD
+    subgraph Mgmt[管理 MCP Server]
+        Start([Settings → MCP 頁面]) --> Action{使用者操作？}
+
+        Action -- 新增 --> SelectType{選擇 transport？}
+        SelectType -- stdio --> FillCmd[輸入 command + args + env]
+        SelectType -- sse / http --> FillURL[輸入 URL]
+        SelectType -- inMemory --> PickBuiltin[從 BuiltinMCPServerNames 選]
+
+        FillCmd --> ValidateStdio{command 非空？}
+        ValidateStdio -- No --> ErrStdio[錯誤]
+        ErrStdio --> FillCmd
+        ValidateStdio -- Yes --> CreateMCP
+
+        FillURL --> ValidateURL{URL 合法？}
+        ValidateURL -- No --> ErrURL[錯誤]
+        ErrURL --> FillURL
+        ValidateURL -- Yes --> CreateMCP
+
+        PickBuiltin --> CreateMCP
+
+        CreateMCP[IPC Mcp_AddServer] --> SpawnServer[(MCPServer<br/>main process spawn / connect)]
+        SpawnServer --> ListTools[Mcp_ListTools 預載]
+        ListTools --> UpdateRedux[Redux mcp.servers 新增]
+        UpdateRedux --> Action
+
+        Action -- 啟動 / 停止 --> ToggleActive{isActive 切換}
+        ToggleActive -- true --> RestartServer[IPC Mcp_RestartServer]
+        ToggleActive -- false --> StopServer[IPC Mcp_StopServer]
+        RestartServer --> Action
+        StopServer --> Action
+
+        Action -- 刪除 --> CheckBuiltin{is_builtin？}
+        CheckBuiltin -- Yes --> RejectDelete[拒絕：內建不可刪]
+        CheckBuiltin -- No --> RemoveMCP[IPC Mcp_RemoveServer]
+        RejectDelete --> Action
+        RemoveMCP --> Action
+    end
+
+    subgraph ToolCall[LLM 觸發 MCP Tool Call]
+        LLMRequest[(LLMProvider 回傳<br/>tool_call{server,tool,args})] --> CheckApproval{manualApprovalTools<br/>包含此 tool？}
+        CheckApproval -- Yes --> RequestAuth[IPC AgentToolPermission_Request]
+        RequestAuth --> ShowDialog[renderer 跳授權對話框]
+        ShowDialog --> UserDecide{使用者決定？}
+        UserDecide -- 拒絕 --> RejectTool[message block status=rejected]
+        UserDecide -- 同意 --> InvokeTool
+        CheckApproval -- No --> InvokeTool
+        InvokeTool[IPC Mcp_CallTool] --> ServerExec[(MCPServer 執行)]
+        ServerExec --> ReturnResult[結果以 role=tool message 寫入]
+        ReturnResult --> ContinueLLM[(LLMProvider 收到 tool result<br/>繼續生成)]
+        RejectTool --> ContinueLLM
+    end
+
+%% CiC(GAP): "永遠允許" 記憶選項是否存在
+%% CiC(BDY): Mcp_UploadDxt 流程獨立未繪入

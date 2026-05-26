@@ -1,0 +1,56 @@
+%% Activity: 圖片生成流程
+%% Source features:
+%%   - specs/features/paintings/generate-image.feature
+%% Actors: User, LLMProvider (image API), File system
+
+flowchart TD
+    Start([Paintings 頁面]) --> SelectProvider{選擇 provider page？}
+
+    SelectProvider -- SiliconFlow --> SF[siliconflow_paintings namespace]
+    SelectProvider -- Aihubmix --> AHM[aihubmix_image_generate / remix / edit / upscale namespace]
+    SelectProvider -- OpenAI --> OAI[openai_image_generate / edit namespace]
+    SelectProvider -- DMXAPI --> DMX[dmxapi_paintings]
+    SelectProvider -- Zhipu --> ZP[zhipu_paintings]
+    SelectProvider -- TokenFlux --> TF[tokenflux_paintings]
+    SelectProvider -- OVMS --> OV[ovms_paintings 本地推論]
+    SelectProvider -- PPIO --> PP[ppio_draw / edit]
+
+    SF --> InputForm
+    AHM --> InputForm
+    OAI --> InputForm
+    DMX --> InputForm
+    ZP --> InputForm
+    TF --> InputForm
+    OV --> InputForm
+    PP --> InputForm
+
+    InputForm[填寫 prompt + negativePrompt + imageSize + numImages + seed]
+    InputForm --> Validate{prompt 非空 & size 合法？}
+    Validate -- No --> ShowErr[顯示錯誤]
+    ShowErr --> InputForm
+    Validate -- Yes --> AddPending[Redux paintings[namespace] unshift<br/>status=pending]
+
+    AddPending --> CallAPI[(LLMProvider<br/>image generation API)]
+    CallAPI --> Receive{回應？}
+
+    Receive -- 成功 base64 --> SaveB64[IPC File_SaveBase64Image]
+    Receive -- 成功 URL --> Download[IPC File_Download]
+
+    SaveB64 --> UpdateFiles[painting.files 寫入 FileMetadata]
+    Download --> UpdateFiles
+    UpdateFiles --> MarkSuccess[Redux painting.status = success]
+    MarkSuccess --> ShowGallery[Gallery 顯示圖片]
+    ShowGallery --> End([完成])
+
+    Receive -- 失敗 401/429/500 --> MarkFailed[Redux painting.status = failed]
+    MarkFailed --> ShowApiErr[顯示 API 錯誤]
+    ShowApiErr --> End
+
+    ShowGallery --> Reuse{使用者後續操作？}
+    Reuse -- 再生成 --> InputForm
+    Reuse -- 刪除某 painting --> RemovePainting[Redux removePainting]
+    RemovePainting --> Reuse
+    Reuse -- 編輯 / Remix / Upscale --> InputForm
+
+%% CiC(GAP): painting 失敗時 error 訊息是否記錄
+%% CiC(BDY): 細節參數依各 provider 各異，本 activity 為共通流程抽象

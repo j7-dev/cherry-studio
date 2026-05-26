@@ -1,0 +1,160 @@
+# AIBDD Project Arguments
+# 由 zenbu-powers:aibdd-kickoff 推導自 package.json / vitest.config.ts / electron.vite.config.ts
+# 所有路徑相對於 repo root: C:/Users/user/DEV/cherry-studio/
+
+project:
+  name: cherry-studio
+  description: Cherry Studio — A powerful Electron-based desktop AI client (React + Redux + Vercel AI SDK v5)
+  type: desktop-electron
+  version: 1.9.6
+  branch_policy:
+    main: code-freeze (hotfix only)
+    v2: active development
+
+# Tech stack（自動推導，未提問）
+tech_stack:
+  runtime: electron@41 + node>=24.11.1
+  package_manager: pnpm@10.27.0
+  frontend:
+    framework: react@19
+    state: redux-toolkit + redux-persist
+    db: dexie (IndexedDB)
+    ui: antd@5 + styled-components + tailwindcss@4
+    rich_text: tiptap@3.2 (with yjs collaboration)
+    router: react-router@6
+    i18n: i18next + react-i18next
+  backend:
+    runtime: node (electron main process)
+    web_framework: express@5 (api server)
+    db: drizzle-orm + libsql (sqlite, agents subsystem only)
+    logger: winston + winston-daily-rotate-file
+    tracing: opentelemetry
+  ai_layer:
+    primary: vercel ai sdk v5 (`ai` package)
+    custom: '@cherrystudio/ai-core (HubProvider abstraction)'
+    custom_openai_fork: '@cherrystudio/openai@6.15.0'
+    providers:
+      - openai
+      - anthropic
+      - google
+      - azure
+      - mistral
+      - bedrock
+      - vertex
+      - ollama
+      - perplexity
+      - xai
+      - huggingface
+      - cerebras
+      - openrouter
+      - copilot
+      - togetherai
+      - groq
+      - cohere
+      - voyage-ai
+  knowledge_base:
+    library: '@cherrystudio/embedjs (forked langchain-style RAG)'
+    vector_store: '@cherrystudio/embedjs-libsql'
+  mcp:
+    sdk: '@modelcontextprotocol/sdk@1.27.1'
+
+# Test strategy（自動推導）
+test_strategy:
+  unit:
+    runner: vitest@3
+    projects:
+      - name: main
+        env: node
+        include: src/main/**/*.{test,spec}.{ts,tsx}
+        setup: tests/main.setup.ts
+      - name: renderer
+        env: jsdom
+        include: src/renderer/**/*.{test,spec}.{ts,tsx}
+        setup: tests/renderer.setup.ts
+        libs: '@testing-library/react'
+      - name: aiCore
+        env: node
+        include: packages/aiCore/**/*.{test,spec}.{ts,tsx}
+      - name: shared
+        env: node
+        include: packages/shared/**/*.{test,spec}.{ts,tsx}
+      - name: scripts
+        env: node
+        include: scripts/**/*.{test,spec}.{ts,tsx}
+  e2e:
+    runner: playwright@1.55
+    config: playwright.config.ts
+  coverage:
+    provider: v8
+    reporter: [text, json, html, lcov, text-summary]
+  lint:
+    formatters: [biome@2, eslint@9, oxlint@1]
+    style: '2-space indent, single quotes, trailing commas'
+  typecheck:
+    tool: tsgo (native TypeScript preview)
+    configs: [tsconfig.node.json, tsconfig.web.json]
+  i18n_check:
+    enforced: true
+    script: 'pnpm i18n:check'
+
+# Conventional paths（自動推導）
+paths:
+  src_root: src/
+  main: src/main/
+  renderer: src/renderer/src/
+  preload: src/preload/
+  packages: packages/
+  shared: packages/shared/
+  ai_core: packages/aiCore/
+  ipc_channels: packages/shared/IpcChannel.ts
+  redux_store: src/renderer/src/store/
+  indexeddb: src/renderer/src/databases/index.ts
+  sqlite_schema: src/main/services/agents/database/schema/
+  api_server_routes: src/main/apiServer/routes/
+  openapi_generated: src/main/apiServer/generated/openapi-spec.json
+  i18n: src/renderer/src/i18n/
+  tests:
+    main_setup: tests/main.setup.ts
+    renderer_setup: tests/renderer.setup.ts
+    e2e: tests/e2e/ (per playwright.config)
+
+# Architecture（自動推導）
+architecture:
+  processes:
+    - main (Node.js — Electron main; window mgmt, MCP, IPC, agents DB, API server)
+    - renderer (React — UI; Redux + Dexie + multi-window entries)
+    - preload (contextBridge — typed window.api surface)
+  windows:
+    - main (index.html)
+    - mini (miniWindow.html)
+    - selectionToolbar (selectionToolbar.html)
+    - selectionAction (selectionAction.html)
+    - trace (traceWindow.html)
+  ipc_pattern:
+    request_response: 'ipcRenderer.invoke(IpcChannel.X, ...args) → mainProcess handler'
+    push: 'webContents.send(channel, data) → renderer listener'
+    tracing: 'tracedInvoke() wraps invoke with OpenTelemetry span context'
+
+# Specs scope（本次 discovery 範圍）
+specs_scope:
+  mode: snapshot   # 現況快照，非 v2 重構
+  features_covered:
+    - chat (對話與訊息)
+    - assistant (助手管理)
+    - provider (Provider / Model 設定)
+    - knowledge (知識庫 / RAG)
+    - mcp (MCP Server 管理)
+    - agents (Agents 子系統 — v2 refactor in progress)
+    - paintings (圖片生成)
+    - notes (筆記)
+    - translate (翻譯)
+    - files (檔案上傳/管理)
+    - backup (備份/還原 — WebDAV / S3 / Nutstore / Local)
+    - api-server (HTTP API server + Swagger docs)
+  not_covered:
+    - selection-toolbar (selection feature — 涉及多窗) 'TODO: 用戶可後續補'
+    - code-tools (Claude Code / Gemini CLI 整合) 'TODO'
+    - quick-phrases / shortcuts 'TODO'
+    - openclaw 'TODO'
+    - copilot oauth flow 'TODO'
+    - cherry-in oauth flow 'TODO'

@@ -1,0 +1,73 @@
+%% Activity: Knowledge Base 生命週期（建立 → 加入 items → 搜尋 → 刪除）
+%% Source features:
+%%   - specs/features/knowledge/manage-knowledge-base.feature
+%%   - specs/features/knowledge/add-knowledge-item.feature
+%%   - specs/features/knowledge/search-knowledge-base.feature
+%% Actors: User, KnowledgeSource (third-party content), LLMProvider (embedding model)
+
+flowchart TD
+    Start([使用者進入 Knowledge 頁面]) --> Action{使用者操作？}
+
+    Action -- 新增 KB --> NewKB[填寫 name + embedding model + 進階設定]
+    NewKB --> ValidateKB{name + embedding<br/>model 都齊？}
+    ValidateKB -- No --> ErrKB[顯示錯誤]
+    ErrKB --> NewKB
+    ValidateKB -- Yes --> CreateKB[IPC KnowledgeBase_Create<br/>main 初始化 libsql vector store]
+    CreateKB --> UpdateRedux1[Redux knowledge.bases 新增記錄]
+    UpdateRedux1 --> Action
+
+    Action -- 開啟某 KB --> OpenKB[顯示 KB 詳情 + items 列表]
+    OpenKB --> ItemAction{Item 操作？}
+
+    ItemAction -- 加入 file --> SelectFile[檔案選擇對話框]
+    SelectFile --> UploadFile[IPC File_Upload<br/>檔案複製進 files 表]
+    UploadFile --> EmbedFile[(LLMProvider<br/>embedding API)]
+    EmbedFile --> StoreVector[寫入 libsql vector store]
+    StoreVector --> UpdateItems[Redux knowledge.bases[id].items 新增<br/>processingStatus=pending → completed]
+    UpdateItems --> ItemAction
+
+    ItemAction -- 加入 url --> ValidateURL{合法 URL？}
+    ValidateURL -- No --> ErrURL[顯示錯誤]
+    ErrURL --> ItemAction
+    ValidateURL -- Yes --> FetchURL[(KnowledgeSource<br/>HTTP fetch + parse)]
+    FetchURL --> EmbedURL[(LLMProvider<br/>embedding)]
+    EmbedURL --> StoreVector
+
+    ItemAction -- 加入 note --> NoteEditor[手動輸入 note 文字]
+    NoteEditor --> EmbedNote[(LLMProvider<br/>embedding)]
+    EmbedNote --> StoreVector
+
+    ItemAction -- 加入 sitemap / video --> SimilarPath[(KnowledgeSource<br/>取得內容)]
+    SimilarPath --> EmbedSim[(LLMProvider<br/>embedding)]
+    EmbedSim --> StoreVector
+
+    ItemAction -- 移除 item --> RemoveItem[IPC KnowledgeBase_Remove<br/>清理 vector + 減 file count]
+    RemoveItem --> ItemAction
+
+    ItemAction -- 搜尋 --> SearchQuery[輸入 query]
+    SearchQuery --> ValidateQuery{query 非空？}
+    ValidateQuery -- No --> ErrQuery[顯示錯誤]
+    ErrQuery --> SearchQuery
+    ValidateQuery -- Yes --> VectorSearch[libsql vector similarity]
+    VectorSearch --> FilterThreshold{score >= threshold？}
+    FilterThreshold -- No --> EmptyResult[回傳空陣列]
+    FilterThreshold -- Yes --> CheckRerank{rerank_model_id<br/>已設定？}
+    CheckRerank -- Yes --> Rerank[(LLMProvider<br/>rerank API)]
+    Rerank --> FilterRerankThreshold{rerank score >=<br/>rerank_threshold？}
+    FilterRerankThreshold -- Yes --> ReturnTopK[回傳 top-K 結果]
+    FilterRerankThreshold -- No --> EmptyResult
+    CheckRerank -- No --> ReturnTopK
+    EmptyResult --> ItemAction
+    ReturnTopK --> ItemAction
+
+    Action -- 重新命名 KB --> Rename[更新 Redux name + updated_at]
+    Rename --> Action
+
+    Action -- 刪除 KB --> ConfirmDelete{使用者確認？}
+    ConfirmDelete -- No --> Action
+    ConfirmDelete -- Yes --> DeleteKB[IPC KnowledgeBase_Delete<br/>清理 vector store]
+    DeleteKB --> DeleteFiles[FileManager.deleteFiles<br/>處理 file 引用]
+    DeleteFiles --> RemoveRedux[Redux knowledge.bases 移除]
+    RemoveRedux --> End([完成])
+
+%% CiC(GAP): processingStatus 失敗的 retry 流程未在此 activity 細描

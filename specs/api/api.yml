@@ -1,0 +1,896 @@
+openapi: 3.0.0
+info:
+  title: Cherry Studio — Unified API Spec (Snapshot)
+  version: 1.0.0
+  description: |
+    Cherry Studio 對外 / 跨層的 API 介面總覽。涵蓋兩類：
+
+    1. **HTTP API (Express server)**: OpenAI-compatible + Cherry-specific endpoints
+       由 `src/main/apiServer/` 提供，完整 generated spec 見
+       [src/main/apiServer/generated/openapi-spec.json](../../src/main/apiServer/generated/openapi-spec.json)
+       —— 由 `tsx scripts/generate-openapi-spec.ts` 從 JSDoc swagger 註解產出，
+       不要手改 generated 檔案。本檔案僅作目錄索引 + IPC 補充。
+
+    2. **Electron IPC (RPC over contextBridge)**: renderer ↔ main 的 typed RPC
+       來源: `packages/shared/IpcChannel.ts`
+       本檔案使用 `x-ipc-channel` 擴充把 IPC 視為 path-less RPC endpoint 表達。
+
+    > NOTE: 本檔案為**現況快照**。Cherry Studio main branch 處於 v2 重構 code freeze，
+    > 不要把這份 spec 當作 contract 來改 main branch；只反映現有行為。
+  contact:
+    name: Cherry Studio
+    url: https://github.com/CherryHQ/cherry-studio
+
+servers:
+  - url: http://localhost:23333
+    description: Default ApiServerService port (changeable via app_settings.apiServerConfig)
+  - url: ipc://electron-main
+    description: Electron IPC bridge (not HTTP — pseudo URL for spec readability)
+
+tags:
+  - name: HTTP-Health
+    description: 健康檢查與 API 根目錄
+  - name: HTTP-Chat
+    description: OpenAI-compatible chat completions
+  - name: HTTP-Messages
+    description: Anthropic-compatible messages
+  - name: HTTP-Models
+    description: 模型列表
+  - name: HTTP-Agents
+    description: Agents v2 subsystem
+  - name: HTTP-Channels
+    description: 多平台 channel 配置（telegram / feishu / qq / wechat / discord / slack）
+  - name: HTTP-Tasks
+    description: 排程任務
+  - name: HTTP-MCP
+    description: MCP server 列表 + proxy
+  - name: HTTP-Knowledge
+    description: 知識庫
+  - name: IPC-App
+    description: 應用層 IPC（語言、主題、視窗、更新、退出）
+  - name: IPC-File
+    description: 檔案系統操作
+  - name: IPC-MCP
+    description: MCP server 管理
+  - name: IPC-Knowledge
+    description: 知識庫操作
+  - name: IPC-Backup
+    description: 備份/還原
+  - name: IPC-AgentMessage
+    description: Agent message stream
+  - name: IPC-Memory
+    description: Mem0-style memory
+  - name: IPC-Provider
+    description: Provider 管理
+  - name: IPC-Anthropic-OAuth
+    description: Anthropic OAuth 流程
+  - name: IPC-Copilot-OAuth
+    description: GitHub Copilot OAuth
+  - name: IPC-CherryIN-OAuth
+    description: CherryIN OAuth
+  - name: IPC-Skill
+    description: 全域 skills 管理
+  - name: IPC-Selection
+    description: 選擇文字輔助
+  - name: IPC-ApiServer
+    description: HTTP API server 生命週期
+  - name: IPC-Trace
+    description: OpenTelemetry trace
+  - name: IPC-Other
+
+# =============================================================================
+# HTTP API — 詳細 spec 見 generated/openapi-spec.json
+# 此處僅列出 endpoint 摘要（避免重複維護）
+# =============================================================================
+
+paths:
+  # ---- HTTP API endpoints (from generated/openapi-spec.json) ----
+  /health:
+    get:
+      tags: [HTTP-Health]
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  timestamp: { type: string, format: date-time }
+                  version: { type: string }
+
+  /:
+    get:
+      tags: [HTTP-Health]
+      summary: API information / endpoint catalog
+      responses:
+        '200':
+          description: OK
+
+  /v1/chat/completions:
+    post:
+      tags: [HTTP-Chat]
+      summary: OpenAI-compatible chat completion
+      description: |
+        詳細 spec 見 generated/openapi-spec.json (#/paths/~1v1~1chat~1completions)
+      x-source: 'src/main/apiServer/routes/chat.ts'
+
+  /v1/messages:
+    post:
+      tags: [HTTP-Messages]
+      summary: Anthropic-compatible messages
+      x-source: 'src/main/apiServer/routes/messages.ts'
+
+  /{provider}/v1/messages:
+    post:
+      tags: [HTTP-Messages]
+      summary: Provider-scoped Anthropic-compatible messages
+      x-source: 'src/main/apiServer/routes/messages.ts'
+
+  /v1/models:
+    get:
+      tags: [HTTP-Models]
+      summary: List available models (cross-provider)
+      x-source: 'src/main/apiServer/routes/models.ts'
+
+  /v1/mcps:
+    get:
+      tags: [HTTP-MCP]
+      summary: List configured MCP servers
+
+  /v1/mcps/{server_id}:
+    get:
+      tags: [HTTP-MCP]
+      summary: Get MCP server detail
+
+  /v1/mcps/{server_id}/mcp:
+    parameters:
+      - name: server_id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [HTTP-MCP]
+      summary: MCP HTTP proxy (forwards to underlying MCP server)
+    post:
+      tags: [HTTP-MCP]
+      summary: MCP HTTP proxy
+    put:
+      tags: [HTTP-MCP]
+      summary: MCP HTTP proxy
+    delete:
+      tags: [HTTP-MCP]
+      summary: MCP HTTP proxy
+
+  /v1/agents:
+    get:
+      tags: [HTTP-Agents]
+      summary: List agents
+    post:
+      tags: [HTTP-Agents]
+      summary: Create agent
+
+  /v1/agents/{agentId}:
+    parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [HTTP-Agents]
+      summary: Get agent detail
+    patch:
+      tags: [HTTP-Agents]
+      summary: Update agent
+    delete:
+      tags: [HTTP-Agents]
+      summary: Delete agent (soft)
+
+  /v1/agents/reorder:
+    post:
+      tags: [HTTP-Agents]
+      summary: Reorder agents (sort_order)
+
+  /v1/agents/{agentId}/sessions:
+    parameters:
+      - name: agentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [HTTP-Agents]
+      summary: List sessions of an agent
+    post:
+      tags: [HTTP-Agents]
+      summary: Create session for agent
+
+  /v1/agents/{agentId}/sessions/{sessionId}/messages:
+    parameters:
+      - { name: agentId, in: path, required: true, schema: { type: string } }
+      - { name: sessionId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [HTTP-Agents]
+      summary: List messages of a session (with long-poll support)
+    post:
+      tags: [HTTP-Agents]
+      summary: Append a message to session (drives agent)
+
+  /v1/channels:
+    get:
+      tags: [HTTP-Channels]
+      summary: List channels
+    post:
+      tags: [HTTP-Channels]
+      summary: Create channel
+
+  /v1/tasks:
+    get:
+      tags: [HTTP-Tasks]
+      summary: List scheduled tasks
+    post:
+      tags: [HTTP-Tasks]
+      summary: Create scheduled task
+
+  /v1/knowledge-bases:
+    get:
+      tags: [HTTP-Knowledge]
+      summary: List knowledge bases
+    post:
+      tags: [HTTP-Knowledge]
+      summary: Create knowledge base
+
+  /v1/knowledge-bases/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [HTTP-Knowledge]
+      summary: Get knowledge base
+    delete:
+      tags: [HTTP-Knowledge]
+      summary: Delete knowledge base
+
+  /v1/knowledge-bases/search:
+    post:
+      tags: [HTTP-Knowledge]
+      summary: Semantic search over knowledge bases
+
+  /api-docs:
+    get:
+      tags: [HTTP-Health]
+      summary: Swagger UI
+
+  /api-docs.json:
+    get:
+      tags: [HTTP-Health]
+      summary: OpenAPI 3.0 JSON spec (machine-readable)
+
+# =============================================================================
+# IPC RPC — Electron renderer ↔ main bridge
+# 來源：packages/shared/IpcChannel.ts
+# 表達方式：每個 IPC channel = 一個 pseudo POST endpoint，
+#         真實實作是 ipcRenderer.invoke(channel, ...args) 與 ipcMain.handle()
+# =============================================================================
+
+  # ---- App (應用層) ----
+  '/ipc/app:get-cache-size':
+    post:
+      tags: [IPC-App]
+      summary: 取得快取大小
+      x-ipc-channel: App_GetCacheSize
+  '/ipc/app:clear-cache':
+    post:
+      tags: [IPC-App]
+      summary: 清除快取
+      x-ipc-channel: App_ClearCache
+  '/ipc/app:set-launch-on-boot':
+    post:
+      tags: [IPC-App]
+      summary: 設定開機自動啟動
+      x-ipc-channel: App_SetLaunchOnBoot
+  '/ipc/app:set-language':
+    post:
+      tags: [IPC-App]
+      summary: 切換 UI 語言（i18next）
+      x-ipc-channel: App_SetLanguage
+  '/ipc/app:set-enable-spell-check':
+    post:
+      tags: [IPC-App]
+      x-ipc-channel: App_SetEnableSpellCheck
+  '/ipc/app:set-spell-check-languages':
+    post:
+      tags: [IPC-App]
+      x-ipc-channel: App_SetSpellCheckLanguages
+  '/ipc/app:check-for-update':
+    post:
+      tags: [IPC-App]
+      summary: 觸發 electron-updater 檢查更新
+      x-ipc-channel: App_CheckForUpdate
+  '/ipc/app:quit-and-install':
+    post:
+      tags: [IPC-App]
+      summary: 結束並安裝更新
+      x-ipc-channel: App_QuitAndInstall
+  '/ipc/app:reload':
+    post:
+      tags: [IPC-App]
+      x-ipc-channel: App_Reload
+  '/ipc/app:quit':
+    post:
+      tags: [IPC-App]
+      x-ipc-channel: App_Quit
+  '/ipc/app:info':
+    post:
+      tags: [IPC-App]
+      summary: 取得 app 資訊（version, paths, ...）
+      x-ipc-channel: App_Info
+  '/ipc/app:proxy':
+    post:
+      tags: [IPC-App]
+      x-ipc-channel: App_Proxy
+  '/ipc/app:set-launch-to-tray':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetLaunchToTray }
+  '/ipc/app:set-tray':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetTray }
+  '/ipc/app:set-tray-on-close':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetTrayOnClose }
+  '/ipc/app:set-theme':
+    post:
+      tags: [IPC-App]
+      summary: 設定主題（light / dark / system）
+      x-ipc-channel: App_SetTheme
+  '/ipc/app:set-auto-update':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetAutoUpdate }
+  '/ipc/app:set-test-plan':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetTestPlan }
+  '/ipc/app:set-test-channel':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetTestChannel }
+  '/ipc/app:handle-zoom-factor':
+    post: { tags: [IPC-App], x-ipc-channel: App_HandleZoomFactor }
+  '/ipc/app:select':
+    post:
+      tags: [IPC-App]
+      summary: 開啟系統檔案/資料夾選擇對話框
+      x-ipc-channel: App_Select
+  '/ipc/app:has-write-permission':
+    post: { tags: [IPC-App], x-ipc-channel: App_HasWritePermission }
+  '/ipc/app:resolve-path':
+    post: { tags: [IPC-App], x-ipc-channel: App_ResolvePath }
+  '/ipc/app:is-path-inside':
+    post: { tags: [IPC-App], x-ipc-channel: App_IsPathInside }
+  '/ipc/app:copy':
+    post: { tags: [IPC-App], x-ipc-channel: App_Copy }
+  '/ipc/app:set-stop-quit-app':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetStopQuitApp }
+  '/ipc/app:set-app-data-path':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetAppDataPath }
+  '/ipc/app:get-data-path-from-args':
+    post: { tags: [IPC-App], x-ipc-channel: App_GetDataPathFromArgs }
+  '/ipc/app:flush-app-data':
+    post: { tags: [IPC-App], x-ipc-channel: App_FlushAppData }
+  '/ipc/app:is-not-empty-dir':
+    post: { tags: [IPC-App], x-ipc-channel: App_IsNotEmptyDir }
+  '/ipc/app:relaunch-app':
+    post: { tags: [IPC-App], x-ipc-channel: App_RelaunchApp }
+  '/ipc/app:reset-data':
+    post: { tags: [IPC-App], x-ipc-channel: App_ResetData }
+  '/ipc/app:is-binary-exist':
+    post: { tags: [IPC-App], x-ipc-channel: App_IsBinaryExist }
+  '/ipc/app:get-binary-path':
+    post: { tags: [IPC-App], x-ipc-channel: App_GetBinaryPath }
+  '/ipc/app:install-uv-binary':
+    post: { tags: [IPC-App], x-ipc-channel: App_InstallUvBinary }
+  '/ipc/app:install-bun-binary':
+    post: { tags: [IPC-App], x-ipc-channel: App_InstallBunBinary }
+  '/ipc/app:install-ovms-binary':
+    post: { tags: [IPC-App], x-ipc-channel: App_InstallOvmsBinary }
+  '/ipc/app:log-to-main':
+    post: { tags: [IPC-App], x-ipc-channel: App_LogToMain }
+  '/ipc/app:save-data':
+    post: { tags: [IPC-App], x-ipc-channel: App_SaveData }
+  '/ipc/app:get-disk-info':
+    post: { tags: [IPC-App], x-ipc-channel: App_GetDiskInfo }
+  '/ipc/app:set-full-screen':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetFullScreen }
+  '/ipc/app:is-full-screen':
+    post: { tags: [IPC-App], x-ipc-channel: App_IsFullScreen }
+  '/ipc/app:get-system-fonts':
+    post: { tags: [IPC-App], x-ipc-channel: App_GetSystemFonts }
+  '/ipc/app:get-ip-country':
+    post: { tags: [IPC-App], x-ipc-channel: App_GetIpCountry }
+  '/ipc/app:crash-render-process':
+    post:
+      tags: [IPC-App]
+      summary: '[DEBUG] 強制 crash renderer'
+      x-ipc-channel: APP_CrashRenderProcess
+  '/ipc/app:mac-is-process-trusted':
+    post: { tags: [IPC-App], x-ipc-channel: App_MacIsProcessTrusted }
+  '/ipc/app:mac-request-process-trust':
+    post: { tags: [IPC-App], x-ipc-channel: App_MacRequestProcessTrust }
+  '/ipc/app:quote-to-main':
+    post: { tags: [IPC-App], x-ipc-channel: App_QuoteToMain }
+  '/ipc/app:set-disable-hardware-acceleration':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetDisableHardwareAcceleration }
+  '/ipc/app:set-use-system-title-bar':
+    post: { tags: [IPC-App], x-ipc-channel: App_SetUseSystemTitleBar }
+
+  # ---- Window (視窗管理) ----
+  '/ipc/window:reset-minimum-size':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_ResetMinimumSize }
+  '/ipc/window:set-minimum-size':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_SetMinimumSize }
+  '/ipc/window:resize':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_Resize }
+  '/ipc/window:get-size':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_GetSize }
+  '/ipc/window:minimize':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_Minimize }
+  '/ipc/window:maximize':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_Maximize }
+  '/ipc/window:unmaximize':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_Unmaximize }
+  '/ipc/window:close':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_Close }
+  '/ipc/window:is-maximized':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_IsMaximized }
+  '/ipc/window:navigate-to-about':
+    post: { tags: [IPC-App], x-ipc-channel: Windows_NavigateToAbout }
+  '/ipc/miniwindow:show':
+    post: { tags: [IPC-App], x-ipc-channel: MiniWindow_Show }
+  '/ipc/miniwindow:hide':
+    post: { tags: [IPC-App], x-ipc-channel: MiniWindow_Hide }
+  '/ipc/miniwindow:close':
+    post: { tags: [IPC-App], x-ipc-channel: MiniWindow_Close }
+  '/ipc/miniwindow:toggle':
+    post: { tags: [IPC-App], x-ipc-channel: MiniWindow_Toggle }
+  '/ipc/miniwindow:set-pin':
+    post: { tags: [IPC-App], x-ipc-channel: MiniWindow_SetPin }
+
+  # ---- MCP (Model Context Protocol) ----
+  '/ipc/mcp:add-server':
+    post:
+      tags: [IPC-MCP]
+      summary: 註冊一個 MCP server (stdio / sse / http / inMemory)
+      x-ipc-channel: Mcp_AddServer
+  '/ipc/mcp:remove-server':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_RemoveServer }
+  '/ipc/mcp:restart-server':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_RestartServer }
+  '/ipc/mcp:stop-server':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_StopServer }
+  '/ipc/mcp:list-tools':
+    post:
+      tags: [IPC-MCP]
+      summary: 列出某 MCP server 的 tools
+      x-ipc-channel: Mcp_ListTools
+  '/ipc/mcp:call-tool':
+    post:
+      tags: [IPC-MCP]
+      summary: 呼叫 MCP tool（需 toolPermissions 同意）
+      x-ipc-channel: Mcp_CallTool
+  '/ipc/mcp:list-prompts':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_ListPrompts }
+  '/ipc/mcp:get-prompt':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_GetPrompt }
+  '/ipc/mcp:list-resources':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_ListResources }
+  '/ipc/mcp:get-resource':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_GetResource }
+  '/ipc/mcp:get-install-info':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_GetInstallInfo }
+  '/ipc/mcp:check-connectivity':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_CheckConnectivity }
+  '/ipc/mcp:upload-dxt':
+    post:
+      tags: [IPC-MCP]
+      summary: 上傳 DXT (Desktop Extension) 安裝包
+      x-ipc-channel: Mcp_UploadDxt
+  '/ipc/mcp:abort-tool':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_AbortTool }
+  '/ipc/mcp:resolve-hub-tool':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_ResolveHubTool }
+  '/ipc/mcp:get-server-version':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_GetServerVersion }
+  '/ipc/mcp:get-server-logs':
+    post: { tags: [IPC-MCP], x-ipc-channel: Mcp_GetServerLogs }
+
+  # ---- File ----
+  '/ipc/file:open':
+    post: { tags: [IPC-File], x-ipc-channel: File_Open }
+  '/ipc/file:openPath':
+    post: { tags: [IPC-File], x-ipc-channel: File_OpenPath }
+  '/ipc/file:save':
+    post: { tags: [IPC-File], x-ipc-channel: File_Save }
+  '/ipc/file:select':
+    post: { tags: [IPC-File], x-ipc-channel: File_Select }
+  '/ipc/file:upload':
+    post:
+      tags: [IPC-File]
+      summary: 上傳檔案到 Cherry Studio 內部檔案池（複製到 userData/Data/Files/）
+      x-ipc-channel: File_Upload
+  '/ipc/file:clear':
+    post: { tags: [IPC-File], x-ipc-channel: File_Clear }
+  '/ipc/file:read':
+    post: { tags: [IPC-File], x-ipc-channel: File_Read }
+  '/ipc/file:readExternal':
+    post: { tags: [IPC-File], x-ipc-channel: File_ReadExternal }
+  '/ipc/file:delete':
+    post: { tags: [IPC-File], x-ipc-channel: File_Delete }
+  '/ipc/file:deleteDir':
+    post: { tags: [IPC-File], x-ipc-channel: File_DeleteDir }
+  '/ipc/file:move':
+    post: { tags: [IPC-File], x-ipc-channel: File_Move }
+  '/ipc/file:rename':
+    post: { tags: [IPC-File], x-ipc-channel: File_Rename }
+  '/ipc/file:get':
+    post: { tags: [IPC-File], x-ipc-channel: File_Get }
+  '/ipc/file:selectFolder':
+    post: { tags: [IPC-File], x-ipc-channel: File_SelectFolder }
+  '/ipc/file:download':
+    post: { tags: [IPC-File], x-ipc-channel: File_Download }
+  '/ipc/file:write':
+    post: { tags: [IPC-File], x-ipc-channel: File_Write }
+  '/ipc/file:base64File':
+    post: { tags: [IPC-File], x-ipc-channel: File_Base64File }
+  '/ipc/file:saveImage':
+    post: { tags: [IPC-File], x-ipc-channel: File_SaveImage }
+  '/ipc/file:saveBase64Image':
+    post: { tags: [IPC-File], x-ipc-channel: File_SaveBase64Image }
+  '/ipc/file:getPdfInfo':
+    post: { tags: [IPC-File], x-ipc-channel: File_GetPdfInfo }
+  '/ipc/file:startWatcher':
+    post: { tags: [IPC-File], x-ipc-channel: File_StartWatcher }
+  '/ipc/file:stopWatcher':
+    post: { tags: [IPC-File], x-ipc-channel: File_StopWatcher }
+  '/ipc/file:showInFolder':
+    post: { tags: [IPC-File], x-ipc-channel: File_ShowInFolder }
+  '/ipc/fs:read':
+    post: { tags: [IPC-File], x-ipc-channel: Fs_Read }
+  '/ipc/fs:readText':
+    post: { tags: [IPC-File], x-ipc-channel: Fs_ReadText }
+  '/ipc/pdf:extractText':
+    post: { tags: [IPC-File], x-ipc-channel: Pdf_ExtractText }
+  '/ipc/file-service:upload':
+    post: { tags: [IPC-File], x-ipc-channel: FileService_Upload }
+  '/ipc/file-service:list':
+    post: { tags: [IPC-File], x-ipc-channel: FileService_List }
+  '/ipc/file-service:delete':
+    post: { tags: [IPC-File], x-ipc-channel: FileService_Delete }
+  '/ipc/file-service:retrieve':
+    post: { tags: [IPC-File], x-ipc-channel: FileService_Retrieve }
+  '/ipc/export:word':
+    post: { tags: [IPC-File], x-ipc-channel: Export_Word }
+
+  # ---- Knowledge base ----
+  '/ipc/knowledge-base:create':
+    post:
+      tags: [IPC-Knowledge]
+      summary: 建立 KnowledgeBase（embedjs init + DB row）
+      x-ipc-channel: KnowledgeBase_Create
+  '/ipc/knowledge-base:reset':
+    post: { tags: [IPC-Knowledge], x-ipc-channel: KnowledgeBase_Reset }
+  '/ipc/knowledge-base:delete':
+    post: { tags: [IPC-Knowledge], x-ipc-channel: KnowledgeBase_Delete }
+  '/ipc/knowledge-base:add':
+    post:
+      tags: [IPC-Knowledge]
+      summary: 加入一個 KnowledgeItem (file/dir/url/sitemap/note/video)
+      x-ipc-channel: KnowledgeBase_Add
+  '/ipc/knowledge-base:remove':
+    post: { tags: [IPC-Knowledge], x-ipc-channel: KnowledgeBase_Remove }
+  '/ipc/knowledge-base:search':
+    post:
+      tags: [IPC-Knowledge]
+      summary: 在指定 KB 上做語意搜尋
+      x-ipc-channel: KnowledgeBase_Search
+  '/ipc/knowledge-base:rerank':
+    post: { tags: [IPC-Knowledge], x-ipc-channel: KnowledgeBase_Rerank }
+
+  # ---- Backup ----
+  '/ipc/backup:backup':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_Backup }
+  '/ipc/backup:restore':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_Restore }
+  '/ipc/backup:backupToWebdav':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_BackupToWebdav }
+  '/ipc/backup:restoreFromWebdav':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_RestoreFromWebdav }
+  '/ipc/backup:listWebdavFiles':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_ListWebdavFiles }
+  '/ipc/backup:checkConnection':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_CheckConnection }
+  '/ipc/backup:createDirectory':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_CreateDirectory }
+  '/ipc/backup:deleteWebdavFile':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_DeleteWebdavFile }
+  '/ipc/backup:backupToLocalDir':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_BackupToLocalDir }
+  '/ipc/backup:restoreFromLocalBackup':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_RestoreFromLocalBackup }
+  '/ipc/backup:listLocalBackupFiles':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_ListLocalBackupFiles }
+  '/ipc/backup:deleteLocalBackupFile':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_DeleteLocalBackupFile }
+  '/ipc/backup:backupToS3':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_BackupToS3 }
+  '/ipc/backup:restoreFromS3':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_RestoreFromS3 }
+  '/ipc/backup:listS3Files':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_ListS3Files }
+  '/ipc/backup:deleteS3File':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_DeleteS3File }
+  '/ipc/backup:checkS3Connection':
+    post: { tags: [IPC-Backup], x-ipc-channel: Backup_CheckS3Connection }
+
+  # ---- AgentMessage ----
+  '/ipc/agent-message:persist-exchange':
+    post:
+      tags: [IPC-AgentMessage]
+      summary: 持久化一輪 user-agent exchange
+      x-ipc-channel: AgentMessage_PersistExchange
+  '/ipc/agent-message:get-history':
+    post: { tags: [IPC-AgentMessage], x-ipc-channel: AgentMessage_GetHistory }
+  '/ipc/agent-tool-permission:request':
+    post: { tags: [IPC-AgentMessage], x-ipc-channel: AgentToolPermission_Request }
+  '/ipc/agent-tool-permission:response':
+    post: { tags: [IPC-AgentMessage], x-ipc-channel: AgentToolPermission_Response }
+  '/ipc/agent-session-stream:subscribe':
+    post: { tags: [IPC-AgentMessage], x-ipc-channel: AgentSessionStream_Subscribe }
+  '/ipc/agent-session-stream:unsubscribe':
+    post: { tags: [IPC-AgentMessage], x-ipc-channel: AgentSessionStream_Unsubscribe }
+  '/ipc/agent-session-stream:abort':
+    post: { tags: [IPC-AgentMessage], x-ipc-channel: AgentSessionStream_Abort }
+
+  # ---- Memory ----
+  '/ipc/memory:add':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_Add }
+  '/ipc/memory:search':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_Search }
+  '/ipc/memory:list':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_List }
+  '/ipc/memory:delete':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_Delete }
+  '/ipc/memory:update':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_Update }
+  '/ipc/memory:get':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_Get }
+  '/ipc/memory:set-config':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_SetConfig }
+  '/ipc/memory:delete-user':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_DeleteUser }
+  '/ipc/memory:get-users-list':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_GetUsersList }
+  '/ipc/memory:migrate-memory-db':
+    post: { tags: [IPC-Memory], x-ipc-channel: Memory_MigrateMemoryDb }
+
+  # ---- Provider ----
+  '/ipc/provider:add-key':
+    post:
+      tags: [IPC-Provider]
+      summary: 為某 provider 加入 API key
+      x-ipc-channel: Provider_AddKey
+
+  # ---- Anthropic OAuth ----
+  '/ipc/anthropic:start-oauth-flow':
+    post: { tags: [IPC-Anthropic-OAuth], x-ipc-channel: Anthropic_StartOAuthFlow }
+  '/ipc/anthropic:complete-oauth-with-code':
+    post: { tags: [IPC-Anthropic-OAuth], x-ipc-channel: Anthropic_CompleteOAuthWithCode }
+  '/ipc/anthropic:cancel-oauth-flow':
+    post: { tags: [IPC-Anthropic-OAuth], x-ipc-channel: Anthropic_CancelOAuthFlow }
+  '/ipc/anthropic:get-access-token':
+    post: { tags: [IPC-Anthropic-OAuth], x-ipc-channel: Anthropic_GetAccessToken }
+  '/ipc/anthropic:has-credentials':
+    post: { tags: [IPC-Anthropic-OAuth], x-ipc-channel: Anthropic_HasCredentials }
+  '/ipc/anthropic:clear-credentials':
+    post: { tags: [IPC-Anthropic-OAuth], x-ipc-channel: Anthropic_ClearCredentials }
+
+  # ---- Copilot OAuth ----
+  '/ipc/copilot:get-auth-message':
+    post: { tags: [IPC-Copilot-OAuth], x-ipc-channel: Copilot_GetAuthMessage }
+  '/ipc/copilot:get-copilot-token':
+    post: { tags: [IPC-Copilot-OAuth], x-ipc-channel: Copilot_GetCopilotToken }
+  '/ipc/copilot:save-copilot-token':
+    post: { tags: [IPC-Copilot-OAuth], x-ipc-channel: Copilot_SaveCopilotToken }
+  '/ipc/copilot:get-token':
+    post: { tags: [IPC-Copilot-OAuth], x-ipc-channel: Copilot_GetToken }
+  '/ipc/copilot:logout':
+    post: { tags: [IPC-Copilot-OAuth], x-ipc-channel: Copilot_Logout }
+  '/ipc/copilot:get-user':
+    post: { tags: [IPC-Copilot-OAuth], x-ipc-channel: Copilot_GetUser }
+
+  # ---- CherryIN OAuth ----
+  '/ipc/cherryin:save-token':
+    post: { tags: [IPC-CherryIN-OAuth], x-ipc-channel: CherryIN_SaveToken }
+  '/ipc/cherryin:has-token':
+    post: { tags: [IPC-CherryIN-OAuth], x-ipc-channel: CherryIN_HasToken }
+  '/ipc/cherryin:get-balance':
+    post: { tags: [IPC-CherryIN-OAuth], x-ipc-channel: CherryIN_GetBalance }
+  '/ipc/cherryin:logout':
+    post: { tags: [IPC-CherryIN-OAuth], x-ipc-channel: CherryIN_Logout }
+  '/ipc/cherryin:start-oauth-flow':
+    post: { tags: [IPC-CherryIN-OAuth], x-ipc-channel: CherryIN_StartOAuthFlow }
+  '/ipc/cherryin:exchange-token':
+    post: { tags: [IPC-CherryIN-OAuth], x-ipc-channel: CherryIN_ExchangeToken }
+
+  # ---- Skill ----
+  '/ipc/skill:list':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_List }
+  '/ipc/skill:install':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_Install }
+  '/ipc/skill:uninstall':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_Uninstall }
+  '/ipc/skill:toggle':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_Toggle }
+  '/ipc/skill:install-from-zip':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_InstallFromZip }
+  '/ipc/skill:install-from-directory':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_InstallFromDirectory }
+  '/ipc/skill:read-file':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_ReadFile }
+  '/ipc/skill:list-files':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_ListFiles }
+  '/ipc/skill:list-local':
+    post: { tags: [IPC-Skill], x-ipc-channel: Skill_ListLocal }
+
+  # ---- Selection Assistant ----
+  '/ipc/selection:text-selected':
+    post: { tags: [IPC-Selection], x-ipc-channel: Selection_TextSelected }
+  '/ipc/selection:toolbar-hide':
+    post: { tags: [IPC-Selection], x-ipc-channel: Selection_ToolbarHide }
+  '/ipc/selection:set-enabled':
+    post: { tags: [IPC-Selection], x-ipc-channel: Selection_SetEnabled }
+  '/ipc/selection:set-trigger-mode':
+    post: { tags: [IPC-Selection], x-ipc-channel: Selection_SetTriggerMode }
+  '/ipc/selection:set-filter-mode':
+    post: { tags: [IPC-Selection], x-ipc-channel: Selection_SetFilterMode }
+  '/ipc/selection:set-filter-list':
+    post: { tags: [IPC-Selection], x-ipc-channel: Selection_SetFilterList }
+  '/ipc/selection:process-action':
+    post: { tags: [IPC-Selection], x-ipc-channel: Selection_ProcessAction }
+
+  # ---- API Server ----
+  '/ipc/api-server:start':
+    post: { tags: [IPC-ApiServer], x-ipc-channel: ApiServer_Start }
+  '/ipc/api-server:stop':
+    post: { tags: [IPC-ApiServer], x-ipc-channel: ApiServer_Stop }
+  '/ipc/api-server:restart':
+    post: { tags: [IPC-ApiServer], x-ipc-channel: ApiServer_Restart }
+  '/ipc/api-server:get-status':
+    post: { tags: [IPC-ApiServer], x-ipc-channel: ApiServer_GetStatus }
+
+  # ---- Trace ----
+  '/ipc/trace:saveData':
+    post: { tags: [IPC-Trace], x-ipc-channel: TRACE_SAVE_DATA }
+  '/ipc/trace:getData':
+    post: { tags: [IPC-Trace], x-ipc-channel: TRACE_GET_DATA }
+  '/ipc/trace:bindTopic':
+    post: { tags: [IPC-Trace], x-ipc-channel: TRACE_BIND_TOPIC }
+  '/ipc/trace:openWindow':
+    post: { tags: [IPC-Trace], x-ipc-channel: TRACE_OPEN_WINDOW }
+  '/ipc/trace:tokenUsage':
+    post: { tags: [IPC-Trace], x-ipc-channel: TRACE_TOKEN_USAGE }
+  '/ipc/trace:cleanHistory':
+    post: { tags: [IPC-Trace], x-ipc-channel: TRACE_CLEAN_HISTORY }
+
+  # ---- Misc ----
+  '/ipc/aes:encrypt':
+    post: { tags: [IPC-Other], x-ipc-channel: Aes_Encrypt }
+  '/ipc/aes:decrypt':
+    post: { tags: [IPC-Other], x-ipc-channel: Aes_Decrypt }
+  '/ipc/gemini:upload-file':
+    post: { tags: [IPC-Other], x-ipc-channel: Gemini_UploadFile }
+  '/ipc/gemini:list-files':
+    post: { tags: [IPC-Other], x-ipc-channel: Gemini_ListFiles }
+  '/ipc/vertexai:get-auth-headers':
+    post: { tags: [IPC-Other], x-ipc-channel: VertexAI_GetAuthHeaders }
+  '/ipc/python:execute':
+    post: { tags: [IPC-Other], x-ipc-channel: Python_Execute }
+  '/ipc/notification:send':
+    post: { tags: [IPC-Other], x-ipc-channel: Notification_Send }
+  '/ipc/ocr:ocr':
+    post: { tags: [IPC-Other], x-ipc-channel: OCR_ocr }
+  '/ipc/ocr:list-providers':
+    post: { tags: [IPC-Other], x-ipc-channel: OCR_ListProviders }
+  '/ipc/ovms:is-supported':
+    post: { tags: [IPC-Other], x-ipc-channel: Ovms_IsSupported }
+  '/ipc/ovms:add-model':
+    post: { tags: [IPC-Other], x-ipc-channel: Ovms_AddModel }
+  '/ipc/ovms:run-ovms':
+    post: { tags: [IPC-Other], x-ipc-channel: Ovms_RunOVMS }
+  '/ipc/ovms:stop-ovms':
+    post: { tags: [IPC-Other], x-ipc-channel: Ovms_StopOVMS }
+  '/ipc/code-tools:run':
+    post: { tags: [IPC-Other], x-ipc-channel: CodeTools_Run }
+  '/ipc/zip:compress':
+    post: { tags: [IPC-Other], x-ipc-channel: Zip_Compress }
+  '/ipc/zip:decompress':
+    post: { tags: [IPC-Other], x-ipc-channel: Zip_Decompress }
+  '/ipc/system:getDeviceType':
+    post: { tags: [IPC-Other], x-ipc-channel: System_GetDeviceType }
+  '/ipc/system:checkGitBash':
+    post: { tags: [IPC-Other], x-ipc-channel: System_CheckGitBash }
+  '/ipc/openclaw:check-installed':
+    post: { tags: [IPC-Other], x-ipc-channel: OpenClaw_CheckInstalled }
+  '/ipc/openclaw:install':
+    post: { tags: [IPC-Other], x-ipc-channel: OpenClaw_Install }
+  '/ipc/openclaw:start-gateway':
+    post: { tags: [IPC-Other], x-ipc-channel: OpenClaw_StartGateway }
+  '/ipc/openclaw:get-status':
+    post: { tags: [IPC-Other], x-ipc-channel: OpenClaw_GetStatus }
+  '/ipc/external-apps:detect-installed':
+    post: { tags: [IPC-Other], x-ipc-channel: ExternalApps_DetectInstalled }
+  '/ipc/store-sync:subscribe':
+    post: { tags: [IPC-Other], x-ipc-channel: StoreSync_Subscribe }
+  '/ipc/store-sync:broadcast-sync':
+    post: { tags: [IPC-Other], x-ipc-channel: StoreSync_BroadcastSync }
+  '/ipc/shortcuts:update':
+    post: { tags: [IPC-Other], x-ipc-channel: Shortcuts_Update }
+  '/ipc/config:set':
+    post: { tags: [IPC-Other], x-ipc-channel: Config_Set }
+  '/ipc/config:get':
+    post: { tags: [IPC-Other], x-ipc-channel: Config_Get }
+  '/ipc/analytics:track-token-usage':
+    post: { tags: [IPC-Other], x-ipc-channel: Analytics_TrackTokenUsage }
+  '/ipc/local-transfer:list':
+    post: { tags: [IPC-Other], x-ipc-channel: LocalTransfer_ListServices }
+  '/ipc/local-transfer:start-scan':
+    post: { tags: [IPC-Other], x-ipc-channel: LocalTransfer_StartScan }
+  '/ipc/local-transfer:connect':
+    post: { tags: [IPC-Other], x-ipc-channel: LocalTransfer_Connect }
+  '/ipc/local-transfer:send-file':
+    post: { tags: [IPC-Other], x-ipc-channel: LocalTransfer_SendFile }
+  '/ipc/cherryai:get-signature':
+    post: { tags: [IPC-Other], x-ipc-channel: Cherryai_GetSignature }
+
+# =============================================================================
+# Shared schemas — see generated/openapi-spec.json for full HTTP schemas.
+# IPC payload schemas are TypeScript-defined in src/preload/ and not duplicated here.
+# =============================================================================
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: HTTP API key — managed in Cherry Studio settings (app_settings.apiServerConfig.apiKey)
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            message: { type: string }
+            type: { type: string }
+            code: { type: string }
+
+    # IPC envelope（pseudo — actual IPC uses raw value pass-through）
+    IpcRequest:
+      type: object
+      description: 'IPC 呼叫的概念封套，物理上是 ipcRenderer.invoke(channel, ...args) 的可變參數'
+      properties:
+        channel:
+          type: string
+          description: IPC channel id（IpcChannel enum value）
+        args:
+          type: array
+          items: {}
+
+    IpcResponse:
+      type: object
+      properties:
+        result: {}
+        error: { type: string, nullable: true }
+
+# CiC（待用戶確認）
+# CiC(GAP): IPC payload 的精準 schema 散落在 src/preload/index.ts 的 typed wrapper 與
+#           src/main/services/*.ts 的 handler 簽章中，未集中。如需嚴格 contract，
+#           可後續從 preload typings 反推完整 IPC schema。
+# CiC(GAP): HTTP API server 預設 port 由 app_settings.apiServerConfig.port 控制
+#           （API_SERVER_DEFAULTS in @shared/config/constant），server URL 為動態。
+# CiC(BDY): /v1/messages 與 /:provider/v1/messages 的 dual mount 機制，
+#           當 :provider == 'v1' 時可能造成路由衝突 — 實際 Express middleware
+#           order 在 app.ts 中決定，本 spec 不重述。
