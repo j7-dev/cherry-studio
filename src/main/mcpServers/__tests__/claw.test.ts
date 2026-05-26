@@ -373,15 +373,8 @@ describe('ClawServer', () => {
         expect(parsed.model).toBe('claude-sonnet-4-20250514')
         expect(parsed.channels).toHaveLength(1)
         expect(parsed.channels[0].type).toBe('telegram')
-        expect(parsed.supported_channel_types).toHaveLength(6)
-        expect(parsed.supported_channel_types.map((t: any) => t.type)).toEqual([
-          'telegram',
-          'feishu',
-          'qq',
-          'wechat',
-          'discord',
-          'slack'
-        ])
+        expect(parsed.supported_channel_types).toHaveLength(3)
+        expect(parsed.supported_channel_types.map((t: any) => t.type)).toEqual(['telegram', 'discord', 'slack'])
         expect(parsed.soul_enabled).toBe(true)
       })
 
@@ -457,50 +450,6 @@ describe('ClawServer', () => {
 
         expect(result.isError).toBe(true)
         expect(result.content[0].text).toContain('Unknown channel type')
-      })
-
-      it('should add a wechat channel and return QR code image', async () => {
-        mockCreateChannel.mockResolvedValue({ id: 'ch_wc1', type: 'wechat', name: 'My WeChat', isActive: true })
-        mockWaitForQrUrl.mockResolvedValue('https://login.weixin.qq.com/l/abc123')
-        mockQRCodeToDataURL.mockResolvedValue('data:image/png;base64,iVBORw0KGgo=')
-
-        const server = createServer('agent_1')
-        const result = await callTool(
-          server,
-          { action: 'add_channel', type: 'wechat', name: 'My WeChat', config: { token_path: '/tmp/wechat' } },
-          'config'
-        )
-
-        expect(result.content).toHaveLength(2)
-        expect(result.content[0].type).toBe('text')
-        expect(result.content[0].text).toContain('WeChat channel created')
-        expect(result.content[1].type).toBe('image')
-        expect(result.content[1].data).toBe('iVBORw0KGgo=')
-        expect(result.content[1].mimeType).toBe('image/png')
-        expect(mockSyncChannel).toHaveBeenCalledWith('ch_wc1')
-        expect(mockWaitForQrUrl).toHaveBeenCalledWith('agent_1', 'ch_wc1', 30_000)
-      })
-
-      it('should clean up orphan channel when wechat QR times out', async () => {
-        mockCreateChannel.mockResolvedValue({ id: 'ch_wc2', type: 'wechat', name: 'My WeChat', isActive: true })
-        mockWaitForQrUrl.mockRejectedValue(new Error('Timed out waiting for QR code'))
-
-        const server = createServer('agent_1')
-        const result = await callTool(
-          server,
-          { action: 'add_channel', type: 'wechat', name: 'My WeChat', config: { token_path: '/tmp/wechat' } },
-          'config'
-        )
-
-        expect(result.isError).toBe(true)
-        expect(result.content).toHaveLength(1)
-        expect(result.content[0].text).toContain('Timed out')
-        expect(result.content[0].text).toContain('not saved')
-        // Should have deleted the orphan channel
-        expect(mockDeleteChannel).toHaveBeenCalledWith('ch_wc2')
-        // syncChannel for the initial add (fire-and-forget), disconnectChannel for orphan cleanup
-        expect(mockSyncChannel).toHaveBeenCalledTimes(1)
-        expect(mockDisconnectChannel).toHaveBeenCalledWith('ch_wc2')
       })
 
       it('should error when required config field is missing', async () => {

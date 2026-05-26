@@ -1,22 +1,28 @@
 import type { Model, SystemProviderId } from '@renderer/types'
 
-export const qwenModel: Model = {
-  id: 'qwen',
-  name: 'Qwen',
-  provider: 'cherryai',
-  group: 'Qwen'
+/**
+ * j7 fork slim-down 預設 model — Ollama placeholder
+ *
+ * 取代原本指向 cherryai 的 qwenModel，成為 defaultModel[] 4 個 slot 的指向；
+ * 用戶若未裝 Ollama，chat 會在呼叫 API 時 graceful fail（toast error），不會 crash。
+ */
+const ollamaPlaceholderModel: Model = {
+  id: 'llama3',
+  name: 'Llama 3',
+  provider: 'ollama',
+  group: 'Llama'
 }
 
 export const SYSTEM_MODELS: Record<SystemProviderId | 'defaultModel', Model[]> = {
   defaultModel: [
     // Default assistant model
-    qwenModel,
+    ollamaPlaceholderModel,
     // Default topic naming model
-    qwenModel,
+    ollamaPlaceholderModel,
     // Default translation model
-    qwenModel,
+    ollamaPlaceholderModel,
     // Default quick assistant model
-    qwenModel
+    ollamaPlaceholderModel
   ],
   cherryin: [],
   vertexai: [],

@@ -8,8 +8,6 @@ import type { AnthropicProvider, AnthropicProviderSettings } from '@ai-sdk/anthr
 import { createAnthropic } from '@ai-sdk/anthropic'
 import type { AzureOpenAIProvider, AzureOpenAIProviderSettings } from '@ai-sdk/azure'
 import { createAzure } from '@ai-sdk/azure'
-import type { DeepSeekProviderSettings } from '@ai-sdk/deepseek'
-import { createDeepSeek } from '@ai-sdk/deepseek'
 import type { GoogleGenerativeAIProvider, GoogleGenerativeAIProviderSettings } from '@ai-sdk/google'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import type { OpenAIProvider, OpenAIProviderSettings } from '@ai-sdk/openai'
@@ -19,13 +17,8 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import type { ProviderV3 } from '@ai-sdk/provider'
 import type { XaiProvider, XaiProviderSettings } from '@ai-sdk/xai'
 import { createXai } from '@ai-sdk/xai'
-import type { CherryInProvider, CherryInProviderSettings } from '@cherrystudio/ai-sdk-provider'
-import { createCherryIn } from '@cherrystudio/ai-sdk-provider'
-import type { OpenRouterProviderSettings } from '@openrouter/ai-sdk-provider'
-import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { customProvider } from 'ai'
 
-import type { OpenRouterSearchConfig } from '../../plugins/built-in/webSearchPlugin'
 import type {
   ExtensionConfigToIdResolutionMap,
   ExtractExtensionIds,
@@ -119,32 +112,6 @@ const AzureExtension = ProviderExtension.create({
   ] as const
 } as const satisfies ProviderExtensionConfig<AzureOpenAIProviderSettings, AzureOpenAIProvider, 'azure'>)
 
-const CherryInExtension = ProviderExtension.create({
-  name: 'cherryin',
-  supportsImageGeneration: true,
-  create: createCherryIn,
-
-  variants: [
-    {
-      suffix: 'chat',
-      name: 'CherryIN Chat',
-      transform: (provider) =>
-        customProvider({
-          fallbackProvider: {
-            ...provider,
-            languageModel: (modelId: string) => provider.chat(modelId)
-          }
-        })
-    }
-  ] as const
-} as const satisfies ProviderExtensionConfig<CherryInProviderSettings, CherryInProvider, 'cherryin'>)
-
-const DeepSeekExtension = ProviderExtension.create({
-  name: 'deepseek',
-  supportsImageGeneration: false,
-  create: createDeepSeek
-} as const satisfies ProviderExtensionConfig<DeepSeekProviderSettings, ProviderV3, 'deepseek'>)
-
 const GoogleExtension = ProviderExtension.create({
   name: 'google',
   aliases: ['google-ai', 'gemini', 'google-gemini'] as const,
@@ -203,19 +170,6 @@ const OpenAIExtension = ProviderExtension.create({
   ] as const
 } as const satisfies ProviderExtensionConfig<OpenAIProviderSettings, OpenAIProvider, 'openai'>)
 
-const OpenRouterExtension = ProviderExtension.create({
-  name: 'openrouter',
-  // TODO: 实现注册后修改拓展配置
-  aliases: ['tokenflux'] as const,
-  supportsImageGeneration: true,
-  create: createOpenRouter,
-  toolFactories: {
-    webSearch: () => (config: OpenRouterSearchConfig) => ({
-      providerOptions: { openrouter: config }
-    })
-  }
-} as const satisfies ProviderExtensionConfig<OpenRouterProviderSettings, ProviderV3, 'openrouter'>)
-
 const XaiExtension = ProviderExtension.create({
   name: 'xai',
   aliases: ['grok'] as const,
@@ -244,7 +198,11 @@ const XaiExtension = ProviderExtension.create({
 } as const satisfies ProviderExtensionConfig<XaiProviderSettings, XaiProvider, 'xai'>)
 
 /**
- * 核心 provider extensions 列表
+ * 核心 provider extensions 列表（j7 fork slim-down: 6 個保留 extensions）
+ *
+ * 移除了 CherryInExtension / DeepSeekExtension / OpenRouterExtension，
+ * 對應 provider 已不在 9 個 curated set 內。
+ * 其餘 provider lookup 在 ExtensionRegistry 找不到時會 fallback 到 OpenAICompatibleExtension。
  */
 export const coreExtensions = [
   OpenAIExtension,
@@ -252,10 +210,7 @@ export const coreExtensions = [
   AzureExtension,
   GoogleExtension,
   XaiExtension,
-  DeepSeekExtension,
-  OpenRouterExtension,
-  OpenAICompatibleExtension,
-  CherryInExtension
+  OpenAICompatibleExtension
 ] as const
 
 /**

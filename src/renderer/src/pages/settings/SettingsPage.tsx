@@ -16,7 +16,6 @@ import {
   PictureInPicture2,
   Radio,
   Search,
-  Server,
   Settings2,
   Sparkles,
   TextCursorInput,
@@ -114,12 +113,7 @@ const SettingsPage: FC = () => {
               {t('memory.title')}
             </MenuItem>
           </MenuItemLink>
-          <MenuItemLink to="/settings/api-server">
-            <MenuItem className={isRoute('/settings/api-server')}>
-              <Server size={18} />
-              {t('apiServer.title')}
-            </MenuItem>
-          </MenuItemLink>
+          {/* API Server menu hidden — feature preserved, access via URL /settings/api-server */}
           <MenuItemLink to="/settings/channels">
             <MenuItem className={isRoute('/settings/channels')}>
               <Radio size={18} />

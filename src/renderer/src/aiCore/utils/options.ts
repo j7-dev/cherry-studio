@@ -273,7 +273,9 @@ export function buildProviderOptions(
     } else if (key === rawProviderId && !actualAiSdkProviderIds.includes(rawProviderId)) {
       // Case 2: Key is the current provider (not in actualAiSdkProviderIds, so it's a proxy or special provider)
       // Gateway is special: it needs routing config preserved
-      if (key === SystemProviderIds.gateway) {
+      // j7 fork slim-down: 'gateway' provider 已被刪除，比較需透過 string cast
+      // 避免 type narrowing 後 'gateway' literal 不在 AppProviderId union 中而報 TS2367
+      if ((key as string) === SystemProviderIds.gateway) {
         // Preserve gateway config for routing
         providerSpecificOptions = {
           ...providerSpecificOptions,

@@ -8,7 +8,6 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { Tool } from '@modelcontextprotocol/sdk/types.js'
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js'
 import type { AgentConfiguration, TaskScheduleType } from '@types'
-import QRCode from 'qrcode'
 
 const logger = loggerService.withContext('MCPServer:Claw')
 
@@ -112,23 +111,6 @@ const CHANNEL_CONFIG_SCHEMAS: Record<string, { required: string[]; optional: str
     optional: ['allowed_chat_ids'],
     description: 'Telegram Bot. Get bot_token from @BotFather.'
   },
-  feishu: {
-    required: [],
-    optional: ['app_id', 'app_secret', 'encrypt_key', 'verification_token', 'allowed_chat_ids', 'domain'],
-    description:
-      'Feishu/Lark bot. If app_id and app_secret are omitted, a QR code is returned for the user to scan with Feishu to auto-create a bot app and obtain credentials. domain defaults to "feishu" (use "lark" for international).'
-  },
-  qq: {
-    required: ['app_id', 'client_secret'],
-    optional: ['allowed_chat_ids'],
-    description: 'QQ official bot via QQ Open Platform.'
-  },
-  wechat: {
-    required: [],
-    optional: ['token_path', 'allowed_chat_ids'],
-    description:
-      'WeChat via local WeChat desktop client bridge. After adding, a QR code image is returned — display it inline for the user to scan with their phone.'
-  },
   discord: {
     required: ['bot_token'],
     optional: ['allowed_channel_ids'],
@@ -183,7 +165,7 @@ const CONFIG_TOOL: Tool = {
       },
       type: {
         type: 'string',
-        enum: ['telegram', 'feishu', 'qq', 'wechat', 'discord', 'slack'],
+        enum: ['telegram', 'discord', 'slack'],
         description: "Channel adapter type (required for 'add_channel')"
       },
       name: {
@@ -494,71 +476,6 @@ class ClawServer {
     })
 
     // For channels that use QR-based setup (WeChat login, Feishu app registration),
-    // connect is blocking (waits for QR scan), so run sync in background
-    // and wait only for the QR URL to return it to the agent.
-    const needsQr = type === 'wechat' || (type === 'feishu' && !cfg.app_id && !cfg.app_secret)
-
-    if (needsQr) {
-      const qrPromise = channelManager.waitForQrUrl(this.agentId, newChannel.id, 30_000)
-      // Fire-and-forget: syncChannel will complete once the user scans
-      channelManager.syncChannel(newChannel.id).catch((err) => {
-        logger.error(`${type} sync failed`, {
-          agentId: this.agentId,
-          channelId: newChannel.id,
-          error: err instanceof Error ? err.message : String(err)
-        })
-      })
-
-      const channelLabel = type === 'wechat' ? 'WeChat' : 'Feishu'
-      const scanHint =
-        type === 'wechat'
-          ? 'scan with WeChat to log in'
-          : 'scan with Feishu to create a bot app and obtain credentials automatically'
-
-      try {
-        const qrUrl = await qrPromise
-        const qrDataUrl = await QRCode.toDataURL(qrUrl, { width: 300, margin: 2 })
-        // Extract base64 from data URI: "data:image/png;base64,..."
-        const base64 = qrDataUrl.split(',')[1]
-
-        logger.info(`${channelLabel} channel added, QR code generated`, {
-          agentId: this.agentId,
-          channelId: newChannel.id
-        })
-        return {
-          content: [
-            {
-              type: 'text' as const,
-              text: `${channelLabel} channel created (ID: ${newChannel.id}). QR code generated — display it to the user so they can ${scanHint}.`
-            },
-            {
-              type: 'image' as const,
-              data: base64,
-              mimeType: 'image/png'
-            }
-          ]
-        }
-      } catch (err) {
-        // QR timed out — remove the orphan channel so it doesn't block future connections
-        await this.removeOrphanChannel(newChannel.id)
-
-        logger.warn(`Failed to get ${channelLabel} QR code, orphan channel removed`, {
-          agentId: this.agentId,
-          channelId: newChannel.id,
-          error: err instanceof Error ? err.message : String(err)
-        })
-        return {
-          content: [
-            {
-              type: 'text' as const,
-              text: `Failed to set up ${channelLabel} channel: ${err instanceof Error ? err.message : String(err)}. The channel was not saved. Please try again.`
-            }
-          ],
-          isError: true
-        }
-      }
-    }
-
     await channelManager.syncChannel(newChannel.id)
 
     logger.info('Channel added via config tool', { agentId: this.agentId, channelId: newChannel.id, type })
@@ -618,57 +535,9 @@ class ClawServer {
     const channel = await channelService.getChannel(channelId)
     if (!channel) throw new McpError(ErrorCode.InvalidParams, `Channel "${channelId}" not found`)
 
-    const needsQr =
-      channel.type === 'wechat' || (channel.type === 'feishu' && !(channel.config as Record<string, unknown>).app_id)
-
-    if (!needsQr) {
-      await channelManager.syncChannel(channelId)
-      return {
-        content: [{ type: 'text' as const, text: `Channel "${channelId}" reconnected.` }]
-      }
-    }
-
-    // QR-based reconnect: sync in background, wait for QR URL
-    const qrPromise = channelManager.waitForQrUrl(this.agentId, channelId, 30_000)
-    channelManager.syncChannel(channelId).catch((err) => {
-      logger.error('Reconnect sync failed', {
-        agentId: this.agentId,
-        channelId,
-        error: err instanceof Error ? err.message : String(err)
-      })
-    })
-
-    const channelLabel = channel.type === 'wechat' ? 'WeChat' : 'Feishu'
-
-    try {
-      const qrUrl = await qrPromise
-      const qrDataUrl = await QRCode.toDataURL(qrUrl, { width: 300, margin: 2 })
-      const base64 = qrDataUrl.split(',')[1]
-
-      logger.info(`${channelLabel} channel reconnect QR generated`, { agentId: this.agentId, channelId })
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: `${channelLabel} channel "${channelId}" needs re-authentication. Display this QR code for the user to scan.`
-          },
-          {
-            type: 'image' as const,
-            data: base64,
-            mimeType: 'image/png'
-          }
-        ]
-      }
-    } catch (err) {
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: `Failed to generate QR for reconnect: ${err instanceof Error ? err.message : String(err)}`
-          }
-        ],
-        isError: true
-      }
+    await channelManager.syncChannel(channelId)
+    return {
+      content: [{ type: 'text' as const, text: `Channel "${channelId}" reconnected.` }]
     }
   }
 
@@ -715,23 +584,6 @@ class ClawServer {
       content: [
         { type: 'text' as const, text: 'Bootstrap has been reset. The next session will run the onboarding flow.' }
       ]
-    }
-  }
-
-  /**
-   * Remove a channel from config that failed to connect (e.g. QR timeout).
-   * Prevents orphaned channels from blocking future connections.
-   */
-  private async removeOrphanChannel(channelId: string): Promise<void> {
-    try {
-      await channelService.deleteChannel(channelId)
-      await channelManager.disconnectChannel(channelId)
-    } catch (err) {
-      logger.error('Failed to remove orphan channel', {
-        agentId: this.agentId,
-        channelId,
-        error: err instanceof Error ? err.message : String(err)
-      })
     }
   }
 

@@ -154,8 +154,7 @@ const GeneralSettings: FC = () => {
   }
 
   const languagesOptions: { value: LanguageVarious; label: string; flag: string }[] = [
-    { value: 'zh-CN', label: '中文', flag: '🇨🇳' },
-    { value: 'zh-TW', label: '中文（繁体）', flag: '🇭🇰' },
+    { value: 'zh-TW', label: '中文（繁體）', flag: '🇹🇼' },
     { value: 'en-US', label: 'English', flag: '🇺🇸' },
     { value: 'de-DE', label: 'Deutsch', flag: '🇩🇪' },
     { value: 'ja-JP', label: '日本語', flag: '🇯🇵' },
@@ -221,9 +220,17 @@ const GeneralSettings: FC = () => {
             options={languagesOptions.map((lang) => ({
               label: (
                 <Flex align="center" gap={8}>
-                  <span role="img" aria-label={lang.flag}>
-                    {lang.flag}
-                  </span>
+                  {lang.value === 'zh-TW' ? (
+                    <img
+                      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect fill='%23DE2110' width='36' height='36'/%3E%3Crect fill='%23000095' width='18' height='18'/%3E%3Cg fill='%23FFF'%3E%3Cpolygon points='9,3.5 10.1,6.9 13.7,6.9 10.8,9 11.9,12.4 9,10.3 6.1,12.4 7.2,9 4.3,6.9 7.9,6.9'/%3E%3C/g%3E%3C/svg%3E"
+                      alt="🇹🇼"
+                      style={{ width: 16, height: 12, verticalAlign: 'middle' }}
+                    />
+                  ) : (
+                    <span role="img" aria-label={lang.flag}>
+                      {lang.flag}
+                    </span>
+                  )}
                   {lang.label}
                 </Flex>
               ),

@@ -606,7 +606,9 @@ describe('providerToAiSdkConfig', () => {
     })
   })
 
-  describe('CherryAI builder', () => {
+  // j7 fork CherryAI removal: dedicated cherryai builder + buildCherryAIConfig 已移除。
+  // 殘留的 cherryai provider 走 OpenAI-compatible fallback，無 custom fetch / signature。
+  describe.skip('CherryAI builder（已移除）', () => {
     it('returns openai-compatible with custom fetch for signature', async () => {
       const provider = makeProvider({
         id: 'cherryai',
@@ -740,7 +742,10 @@ describe('providerToAiSdkConfig', () => {
     })
   })
 
-  describe('Bedrock builder', () => {
+  // j7 fork Wave A: Bedrock / Vertex / Cherryin / NewAPI / AiHubMix builders 已從
+  // providerConfig.ts 移除（對應 extension 不在 6 個 core + 2 個 renderer set 內）。
+  // 這些測試保留為 describe.skip 以維持歷史紀錄；slim-down 後對應 provider 走 OpenAI-compatible fallback。
+  describe.skip('Bedrock builder', () => {
     it('uses apiKey auth when authType is apiKey', async () => {
       const provider = makeProvider({
         id: 'aws-bedrock',
@@ -750,10 +755,7 @@ describe('providerToAiSdkConfig', () => {
 
       vi.mocked(getAwsBedrockAuthType).mockReturnValue('apiKey' satisfies AwsBedrockAuthType)
 
-      const config = (await providerToAiSdkConfig(
-        provider,
-        makeModel('anthropic.claude-v2', provider.id)
-      )) as ProviderConfig<'bedrock'>
+      const config = (await providerToAiSdkConfig(provider, makeModel('anthropic.claude-v2', provider.id))) as any
 
       expect(config.providerId).toBe('bedrock')
       const settings = config.providerSettings
@@ -770,10 +772,7 @@ describe('providerToAiSdkConfig', () => {
 
       vi.mocked(getAwsBedrockAuthType).mockReturnValue('iam' satisfies AwsBedrockAuthType)
 
-      const config = (await providerToAiSdkConfig(
-        provider,
-        makeModel('anthropic.claude-v2', provider.id)
-      )) as ProviderConfig<'bedrock'>
+      const config = (await providerToAiSdkConfig(provider, makeModel('anthropic.claude-v2', provider.id))) as any
 
       expect(config.providerId).toBe('bedrock')
       const settings = config.providerSettings
@@ -782,7 +781,7 @@ describe('providerToAiSdkConfig', () => {
     })
   })
 
-  describe('Vertex builder', () => {
+  describe.skip('Vertex builder', () => {
     it('routes Claude models to google-vertex-anthropic', async () => {
       const provider = makeProvider({
         id: 'vertexai',
@@ -828,7 +827,7 @@ describe('providerToAiSdkConfig', () => {
     })
   })
 
-  describe('Cherryin builder', () => {
+  describe.skip('Cherryin builder', () => {
     it('includes anthropic and gemini base URLs from cherryin provider config', async () => {
       const cherryinProvider = makeProvider({
         id: 'cherryin',
@@ -848,7 +847,7 @@ describe('providerToAiSdkConfig', () => {
     })
   })
 
-  describe('NewAPI builder', () => {
+  describe.skip('NewAPI builder', () => {
     it('passes endpoint_type from model', async () => {
       const provider = makeProvider({
         id: 'new-api',
@@ -866,7 +865,7 @@ describe('providerToAiSdkConfig', () => {
     })
   })
 
-  describe('AiHubMix builder', () => {
+  describe.skip('AiHubMix builder', () => {
     it('returns aihubmix provider config', async () => {
       const provider = makeProvider({
         id: 'aihubmix',

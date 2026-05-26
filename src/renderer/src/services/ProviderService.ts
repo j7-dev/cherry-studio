@@ -24,32 +24,22 @@ export function getProviderNameById(pid: string) {
 //FIXME: 和 AssistantService.ts 中的同名函数冲突
 export function getProviderByModel(model?: Model) {
   const id = model?.provider
-  const provider = getStoreProviders().find((p) => p.id === id)
-
-  if (provider?.id === 'cherryai') {
-    const map = {
-      'Qwen/Qwen3-8B': 'cherryin',
-      'Qwen/Qwen3-Next-80B-A3B-Instruct': 'cherryin'
-    }
-
-    const providerId = map[model?.id as keyof typeof map]
-
-    if (providerId) {
-      return getProviderById(providerId)
-    }
-  }
-
-  return provider
+  return getStoreProviders().find((p) => p.id === id)
 }
 
-export function isProviderSupportAuth(provider: Provider) {
-  const supportProviders = ['302ai', 'silicon', 'aihubmix', 'ppio', 'tokenflux', 'aionly']
-  return supportProviders.includes(provider.id)
+/**
+ * j7 fork slim-down (2026-05)：
+ * 原本支援 OAuth 與 Charge 的 6 個 provider（302ai / silicon / aihubmix / ppio / tokenflux / aionly）
+ * 已從 system providers 中移除，這兩個 helper 統一回傳 false。
+ * 保留 function signature 以維持既有引用點（ProviderSetting 等）的型別相容性。
+ */
+
+export function isProviderSupportAuth(_provider: Provider) {
+  return false
 }
 
-export function isProviderSupportCharge(provider: Provider) {
-  const supportProviders = ['302ai', 'silicon', 'aihubmix', 'ppio']
-  return supportProviders.includes(provider.id)
+export function isProviderSupportCharge(_provider: Provider) {
+  return false
 }
 
 export function getProviderById(id: string) {

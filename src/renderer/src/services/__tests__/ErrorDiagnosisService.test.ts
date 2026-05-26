@@ -1,15 +1,10 @@
 import type { SerializedError } from '@renderer/types/error'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Mock fetchGenerate and fetchModels
+// j7 fork CherryAI removal: ErrorDiagnosisService 不再使用 CHERRYAI_PROVIDER / fetchModels；
+// 診斷路徑改成「只用使用者的 defaultModel」，CherryAI 免費試用橋接已淘汰。
 vi.mock('../ApiService', () => ({
-  fetchGenerate: vi.fn(),
-  fetchModels: vi.fn().mockResolvedValue([])
-}))
-
-// Mock CHERRYAI_PROVIDER
-vi.mock('@renderer/config/providers', () => ({
-  CHERRYAI_PROVIDER: { id: 'cherryai', type: 'openai', apiHost: 'https://api.cherry-ai.com', models: [] }
+  fetchGenerate: vi.fn()
 }))
 
 // Mock store
@@ -37,11 +32,10 @@ vi.mock('@renderer/services/LoggerService', () => ({
 
 import store from '@renderer/store'
 
-import { fetchGenerate, fetchModels } from '../ApiService'
+import { fetchGenerate } from '../ApiService'
 import { diagnoseError } from '../ErrorDiagnosisService'
 
 const mockFetchGenerate = vi.mocked(fetchGenerate)
-const mockFetchModels = vi.mocked(fetchModels)
 const mockGetState = vi.mocked(store.getState)
 
 function makeError(overrides: Partial<SerializedError> = {}): SerializedError {
@@ -51,11 +45,12 @@ function makeError(overrides: Partial<SerializedError> = {}): SerializedError {
 describe('ErrorDiagnosisService', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // Default: a usable defaultModel available
     mockGetState.mockReturnValue({
-      llm: { defaultModel: null }
+      llm: {
+        defaultModel: { id: 'gpt-4', name: 'GPT-4', provider: 'openai' }
+      }
     } as any)
-    // Default: CherryAI returns a free model as fallback
-    mockFetchModels.mockResolvedValue([{ id: 'qwen', name: 'Qwen', provider: 'cherryai' }] as any)
   })
 
   describe('diagnoseError', () => {
@@ -102,7 +97,7 @@ describe('ErrorDiagnosisService', () => {
       await expect(diagnoseError(makeError(), 'en')).rejects.toThrow('Invalid diagnosis response format')
     })
 
-    it('uses CherryAI free model as primary', async () => {
+    it('uses defaultModel as primary diagnosis model', async () => {
       const customModel = { id: 'gpt-4', name: 'GPT-4', provider: 'openai' }
       mockGetState.mockReturnValue({ llm: { defaultModel: customModel } } as any)
 
@@ -115,30 +110,11 @@ describe('ErrorDiagnosisService', () => {
       mockFetchGenerate.mockResolvedValue(JSON.stringify(mockResult))
 
       await diagnoseError(makeError(), 'en')
-      // First call should use CherryAI free model (primary), not defaultModel
-      expect(mockFetchGenerate.mock.calls[0][0]).toEqual(
-        expect.objectContaining({ model: expect.objectContaining({ id: 'qwen' }) })
-      )
-    })
-
-    it('falls back to defaultModel when CherryAI is unavailable', async () => {
-      mockFetchModels.mockResolvedValue([])
-      const customModel = { id: 'gpt-4', name: 'GPT-4', provider: 'openai' }
-      mockGetState.mockReturnValue({ llm: { defaultModel: customModel } } as any)
-
-      const mockResult = {
-        summary: 'Error',
-        category: 'unknown',
-        explanation: 'Something went wrong.',
-        steps: []
-      }
-      mockFetchGenerate.mockResolvedValue(JSON.stringify(mockResult))
-
-      await diagnoseError(makeError(), 'en')
+      // CherryAI 免費試用橋接已移除 → 第一個（也是唯一）模型必為使用者 defaultModel
       expect(mockFetchGenerate.mock.calls[0][0]).toEqual(expect.objectContaining({ model: customModel }))
     })
 
-    it('uses only CherryAI when no default model', async () => {
+    it('throws when no default model is configured', async () => {
       mockGetState.mockReturnValue({ llm: { defaultModel: null } } as any)
 
       const mockResult = {
@@ -149,12 +125,18 @@ describe('ErrorDiagnosisService', () => {
       }
       mockFetchGenerate.mockResolvedValue(JSON.stringify(mockResult))
 
-      await diagnoseError(makeError(), 'en')
-      expect(mockFetchGenerate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          model: expect.objectContaining({ id: 'qwen' })
-        })
-      )
+      // 沒有 default model 且 CherryAI 已淘汰 → modelsToTry 為空 → 直接 throw
+      await expect(diagnoseError(makeError(), 'en')).rejects.toThrow()
+      expect(mockFetchGenerate).not.toHaveBeenCalled()
+    })
+
+    it('skips defaultModel when it matches the failing model (avoids self-diagnosis)', async () => {
+      const failingModel = { id: 'gpt-4', name: 'GPT-4', provider: 'openai' }
+      mockGetState.mockReturnValue({ llm: { defaultModel: failingModel } } as any)
+
+      // defaultModel.id === context.modelId → modelsToTry 為空 → throw
+      await expect(diagnoseError(makeError(), 'en', { modelId: 'gpt-4' })).rejects.toThrow()
+      expect(mockFetchGenerate).not.toHaveBeenCalled()
     })
 
     it('includes context in error info', async () => {
@@ -166,15 +148,16 @@ describe('ErrorDiagnosisService', () => {
       }
       mockFetchGenerate.mockResolvedValue(JSON.stringify(mockResult))
 
+      // 用 anthropic 當失敗 model 避免與 defaultModel 的 gpt-4 撞 id
       await diagnoseError(makeError({ statusCode: 401 }), 'zh-CN', {
         errorSource: 'chat',
-        providerName: 'openai',
-        modelId: 'gpt-4'
+        providerName: 'anthropic',
+        modelId: 'claude-3'
       })
 
       const callArgs = mockFetchGenerate.mock.calls[0][0]
-      expect(callArgs.content).toContain('openai')
-      expect(callArgs.content).toContain('gpt-4')
+      expect(callArgs.content).toContain('anthropic')
+      expect(callArgs.content).toContain('claude-3')
       expect(callArgs.content).toContain('401')
     })
 

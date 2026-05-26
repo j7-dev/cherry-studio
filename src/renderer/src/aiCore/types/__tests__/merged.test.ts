@@ -3,6 +3,14 @@
  *
  * These tests validate that the auto-extraction and merging of provider types works correctly.
  * They use type-level assertions to ensure compile-time type safety.
+ *
+ * j7 fork Wave A slim-down notes:
+ *   - coreExtensions reduced to 6 (openai, anthropic, azure, google, xai, openai-compatible)
+ *     → deepseek/openrouter no longer in AppProviderId.
+ *   - renderer extensions reduced to 2 (ollama, github-copilot-openai-compatible)
+ *     → google-vertex/bedrock/perplexity/mistral/huggingface/gateway/cerebras/aihubmix/newapi/
+ *       voyage/togetherai/groq removed.
+ *   Type assertions for removed provider IDs are dropped from these tests.
  */
 
 import { describe, expectTypeOf, it } from 'vitest'
@@ -13,8 +21,8 @@ import { appProviderIds } from '../merged'
 describe('Unified Provider Types', () => {
   describe('appProviderIds literal access', () => {
     it('should return canonical IDs with literal types', () => {
-      // 别名 → 基础名
-      expectTypeOf(appProviderIds.vertexai).toEqualTypeOf<'google-vertex'>()
+      // 别名 → 基础名（grok 別名 → xai）
+      expectTypeOf(appProviderIds.grok).toEqualTypeOf<'xai'>()
       // 变体 → 自身（自反映射）
       expectTypeOf(appProviderIds['openai-chat']).toEqualTypeOf<'openai-chat'>()
     })
@@ -26,8 +34,8 @@ describe('Unified Provider Types', () => {
       type Check2 = 'anthropic' extends AppProviderId ? true : false
       type Check3 = 'google' extends AppProviderId ? true : false
       type Check4 = 'azure' extends AppProviderId ? true : false
-      type Check5 = 'deepseek' extends AppProviderId ? true : false
-      type Check6 = 'xai' extends AppProviderId ? true : false
+      type Check5 = 'xai' extends AppProviderId ? true : false
+      type Check6 = 'openai-compatible' extends AppProviderId ? true : false
 
       expectTypeOf<Check1>().toEqualTypeOf<true>()
       expectTypeOf<Check2>().toEqualTypeOf<true>()
@@ -37,49 +45,29 @@ describe('Unified Provider Types', () => {
       expectTypeOf<Check6>().toEqualTypeOf<true>()
     })
 
-    it('should include all project extension names', () => {
-      type Check1 = 'google-vertex' extends AppProviderId ? true : false
-      type Check2 = 'bedrock' extends AppProviderId ? true : false
-      type Check3 = 'github-copilot-openai-compatible' extends AppProviderId ? true : false
-      type Check4 = 'perplexity' extends AppProviderId ? true : false
-      type Check5 = 'mistral' extends AppProviderId ? true : false
-      type Check6 = 'huggingface' extends AppProviderId ? true : false
-      type Check7 = 'gateway' extends AppProviderId ? true : false
-      type Check8 = 'cerebras' extends AppProviderId ? true : false
-      type Check9 = 'ollama' extends AppProviderId ? true : false
+    it('should include the 2 remaining project extension names', () => {
+      type CheckCopilot = 'github-copilot-openai-compatible' extends AppProviderId ? true : false
+      type CheckOllama = 'ollama' extends AppProviderId ? true : false
 
-      expectTypeOf<Check1>().toEqualTypeOf<true>()
-      expectTypeOf<Check2>().toEqualTypeOf<true>()
-      expectTypeOf<Check3>().toEqualTypeOf<true>()
-      expectTypeOf<Check4>().toEqualTypeOf<true>()
-      expectTypeOf<Check5>().toEqualTypeOf<true>()
-      expectTypeOf<Check6>().toEqualTypeOf<true>()
-      expectTypeOf<Check7>().toEqualTypeOf<true>()
-      expectTypeOf<Check8>().toEqualTypeOf<true>()
-      expectTypeOf<Check9>().toEqualTypeOf<true>()
+      expectTypeOf<CheckCopilot>().toEqualTypeOf<true>()
+      expectTypeOf<CheckOllama>().toEqualTypeOf<true>()
     })
 
-    it('should include all aliases (core + project)', () => {
+    it('should include kept aliases (core + project)', () => {
       // Core aliases
-      type Check2 = 'claude' extends AppProviderId ? true : false
+      type CheckClaude = 'claude' extends AppProviderId ? true : false
+      type CheckGemini = 'gemini' extends AppProviderId ? true : false
+      type CheckGrok = 'grok' extends AppProviderId ? true : false
 
-      // Project aliases
-      type Check3 = 'vertexai' extends AppProviderId ? true : false
-      type Check4 = 'aws-bedrock' extends AppProviderId ? true : false
-      type Check5 = 'copilot' extends AppProviderId ? true : false
-      type Check6 = 'github-copilot' extends AppProviderId ? true : false
-      type Check7 = 'hf' extends AppProviderId ? true : false
-      type Check8 = 'hugging-face' extends AppProviderId ? true : false
-      type Check9 = 'ai-gateway' extends AppProviderId ? true : false
+      // Project aliases (only github-copilot related survive)
+      type CheckCopilot = 'copilot' extends AppProviderId ? true : false
+      type CheckGithubCopilot = 'github-copilot' extends AppProviderId ? true : false
 
-      expectTypeOf<Check2>().toEqualTypeOf<true>()
-      expectTypeOf<Check3>().toEqualTypeOf<true>()
-      expectTypeOf<Check4>().toEqualTypeOf<true>()
-      expectTypeOf<Check5>().toEqualTypeOf<true>()
-      expectTypeOf<Check6>().toEqualTypeOf<true>()
-      expectTypeOf<Check7>().toEqualTypeOf<true>()
-      expectTypeOf<Check8>().toEqualTypeOf<true>()
-      expectTypeOf<Check9>().toEqualTypeOf<true>()
+      expectTypeOf<CheckClaude>().toEqualTypeOf<true>()
+      expectTypeOf<CheckGemini>().toEqualTypeOf<true>()
+      expectTypeOf<CheckGrok>().toEqualTypeOf<true>()
+      expectTypeOf<CheckCopilot>().toEqualTypeOf<true>()
+      expectTypeOf<CheckGithubCopilot>().toEqualTypeOf<true>()
     })
   })
 
@@ -93,9 +81,8 @@ describe('Unified Provider Types', () => {
       type Check5 = 'xai' extends AppProviderId ? true : false
 
       // Project providers
-      type Check6 = 'google-vertex' extends AppProviderId ? true : false
-      type Check7 = 'bedrock' extends AppProviderId ? true : false
-      type Check8 = 'ollama' extends AppProviderId ? true : false
+      type Check6 = 'github-copilot-openai-compatible' extends AppProviderId ? true : false
+      type Check7 = 'ollama' extends AppProviderId ? true : false
 
       expectTypeOf<Check1>().toEqualTypeOf<true>()
       expectTypeOf<Check2>().toEqualTypeOf<true>()
@@ -104,7 +91,6 @@ describe('Unified Provider Types', () => {
       expectTypeOf<Check5>().toEqualTypeOf<true>()
       expectTypeOf<Check6>().toEqualTypeOf<true>()
       expectTypeOf<Check7>().toEqualTypeOf<true>()
-      expectTypeOf<Check8>().toEqualTypeOf<true>()
     })
 
     it('should accept string for dynamic providers', () => {
@@ -126,31 +112,27 @@ describe('Unified Provider Types', () => {
 
     it('should map project provider IDs to their settings', () => {
       // Project providers should have settings
-      type VertexSettings = AppProviderSettingsMap['google-vertex']
-      type BedrockSettings = AppProviderSettingsMap['bedrock']
       type OllamaSettings = AppProviderSettingsMap['ollama']
+      type CopilotSettings = AppProviderSettingsMap['github-copilot-openai-compatible']
 
       // These should not be never
-      type VertexNotNever = [VertexSettings] extends [never] ? false : true
-      type BedrockNotNever = [BedrockSettings] extends [never] ? false : true
       type OllamaNotNever = [OllamaSettings] extends [never] ? false : true
+      type CopilotNotNever = [CopilotSettings] extends [never] ? false : true
 
-      expectTypeOf<VertexNotNever>().toEqualTypeOf<true>()
-      expectTypeOf<BedrockNotNever>().toEqualTypeOf<true>()
       expectTypeOf<OllamaNotNever>().toEqualTypeOf<true>()
+      expectTypeOf<CopilotNotNever>().toEqualTypeOf<true>()
     })
 
     it('should map aliases to same settings as main ID', () => {
-      type OpenRouterByName = AppProviderSettingsMap['openrouter']
-      type OpenRouterByAlias = AppProviderSettingsMap['tokenflux']
+      // Core: 'claude' alias maps to anthropic settings
+      type AnthropicByName = AppProviderSettingsMap['anthropic']
+      type AnthropicByAlias = AppProviderSettingsMap['claude']
+      expectTypeOf<AnthropicByName>().toEqualTypeOf<AnthropicByAlias>()
 
-      expectTypeOf<OpenRouterByName>().toEqualTypeOf<OpenRouterByAlias>()
-
-      // Vertex AI aliases should have the same settings
-      type VertexByName = AppProviderSettingsMap['google-vertex']
-      type VertexByAlias = AppProviderSettingsMap['vertexai']
-
-      expectTypeOf<VertexByName>().toEqualTypeOf<VertexByAlias>()
+      // Project: 'copilot' alias maps to github-copilot-openai-compatible settings
+      type CopilotByName = AppProviderSettingsMap['github-copilot-openai-compatible']
+      type CopilotByAlias = AppProviderSettingsMap['copilot']
+      expectTypeOf<CopilotByName>().toEqualTypeOf<CopilotByAlias>()
     })
   })
 })

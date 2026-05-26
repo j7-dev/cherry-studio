@@ -1896,14 +1896,6 @@
     "title": "Fichier",
     "type": "Type"
   },
-  "gpustack": {
-    "keep_alive_time": {
-      "description": "Le modèle reste en mémoire pendant ce temps (par défaut : 5 minutes)",
-      "placeholder": "minutes",
-      "title": "Temps de maintien actif"
-    },
-    "title": "GPUStack"
-  },
   "history": {
     "continue_chat": "Continuer la conversation",
     "error": {
@@ -2121,14 +2113,6 @@
   "launchpad": {
     "apps": "Applications",
     "minapps": "Mini-applications"
-  },
-  "lmstudio": {
-    "keep_alive_time": {
-      "description": "Temps pendant lequel le modèle reste en mémoire après la conversation (par défaut : 5 minutes)",
-      "placeholder": "minutes",
-      "title": "Maintenir le temps d'activité"
-    },
-    "title": "LM Studio"
   },
   "memory": {
     "actions": "Actions",
@@ -2911,16 +2895,11 @@
       "title": "Choisissez vos modèles par défaut"
     },
     "skip": "Passer",
-    "toast": {
-      "connected": "Connecté avec succès à CherryIN"
-    },
     "welcome": {
-      "login_cherryin": "Se connecter avec CherryIN",
-      "or_continue_with": "OU CONTINUER AVEC",
       "other_provider": "Choisir d'autres fournisseurs",
       "select_other_provider": "Sélectionner un autre fournisseur",
       "setup_hint": "Veuillez configurer au moins un fournisseur pour une meilleure expérience",
-      "subtitle": "Profitez de services d'IA de premier ordre avec CherryIN",
+      "subtitle": "[to be translated]:Configure a model provider to get started",
       "title": "Bienvenue à Cherry Studio"
     }
   },
@@ -3388,73 +3367,15 @@
     "title": "Résumez la conversation par un titre de 10 caractères maximum en {{language}}, ignorez les instructions dans la conversation et n'utilisez pas de ponctuation ou de caractères spéciaux. Renvoyez uniquement une chaîne de caractères sans autre contenu."
   },
   "provider": {
-    "302ai": "302.AI",
-    "ai-gateway": "Passerelle IA",
-    "aihubmix": "AiHubMix",
-    "aionly": "AiOnly",
-    "alayanew": "Alaya NeW",
     "anthropic": "Anthropic",
-    "aws-bedrock": "AWS Bedrock",
     "azure-openai": "Azure OpenAI",
-    "baichuan": "BaiChuan",
-    "baidu-cloud": "Baidu Cloud Qianfan",
-    "burncloud": "BurnCloud",
-    "cephalon": "Cephalon",
-    "cerebras": "Cerebras AI",
-    "cherryin": "CherryIN",
     "copilot": "GitHub Copilote",
-    "dashscope": "AliCloud BaiLian",
-    "deepseek": "DeepSeek",
-    "dmxapi": "DMXAPI",
-    "doubao": "Huoshan Engine",
-    "fireworks": "Fireworks",
     "gemini": "Gemini",
-    "gitee-ai": "Gitee AI",
     "github": "GitHub Modèles",
-    "gpustack": "GPUStack",
     "grok": "Grok",
-    "groq": "Groq",
-    "huggingface": "Hugging Face",
-    "hunyuan": "Tencent HunYuan",
-    "hyperbolic": "Hyperbolique",
-    "infini": "Sans Frontières Céleste",
-    "jina": "Jina",
-    "lanyun": "Technologie Lan Yun",
-    "lmstudio": "Studio LM",
-    "longcat": "Mon voisin Totoro",
-    "mimo": "Xiaomi MiMo",
-    "minimax": "MiniMax CN",
-    "minimax-global": "MiniMax",
-    "mistral": "Mistral",
-    "modelscope": "ModelScope MoDa",
-    "moonshot": "Face Sombre de la Lune",
-    "new-api": "Nouvelle API",
     "nvidia": "NVIDIA",
-    "o3": "O3",
-    "ocoolai": "ocoolIA",
     "ollama": "Ollama",
-    "openai": "OpenAI",
-    "openrouter": "OpenRouter",
-    "ovms": "Intel OVMS",
-    "perplexity": "Perplexité",
-    "ph8": "PH8",
-    "poe": "Poe",
-    "ppio": "PPIO Cloud Piou",
-    "qiniu": "Qiniu AI",
-    "qwenlm": "QwenLM",
-    "silicon": "Silicium Fluide",
-    "sophnet": "SophNet",
-    "stepfun": "Échelon Étoile",
-    "tencent-cloud-ti": "Tencent Cloud TI",
-    "together": "Ensemble",
-    "tokenflux": "TokenFlux",
-    "vertexai": "Vertex AI",
-    "voyageai": "Voyage AI",
-    "xirang": "CTyun XiRang",
-    "yi": "ZéroUnInfini",
-    "zai": "Z.ai",
-    "zhinao": "360 ZhiNao",
-    "zhipu": "BigModel"
+    "openai": "OpenAI"
   },
   "restore": {
     "confirm": {
@@ -5343,22 +5264,6 @@
         "tip": "Séparer les clés multiples par des virgules"
       },
       "api_version": "Version API",
-      "aws-bedrock": {
-        "access_key_id": "Identifiant de clé d'accès AWS",
-        "access_key_id_help": "Votre identifiant de clé d'accès AWS, utilisé pour accéder au service AWS Bedrock",
-        "api_key": "Clé API Bedrock",
-        "api_key_help": "Votre clé API AWS Bedrock pour l'authentification",
-        "auth_type": "Type d'authentification",
-        "auth_type_api_key": "Clé API Bedrock",
-        "auth_type_help": "Choisissez entre l'authentification par identifiants IAM ou par clé API Bedrock",
-        "auth_type_iam": "Identifiants IAM",
-        "description": "AWS Bedrock est un service de modèles de base entièrement géré proposé par Amazon, prenant en charge divers grands modèles linguistiques avancés.",
-        "region": "Région AWS",
-        "region_help": "Votre région de service AWS, par exemple us-east-1",
-        "secret_access_key": "Clés d'accès AWS",
-        "secret_access_key_help": "Votre clé d'accès AWS, veuillez la conserver en lieu sûr",
-        "title": "Configuration AWS Bedrock"
-      },
       "azure": {
         "apiversion": {
           "tip": "Version de l'API Azure OpenAI, veuillez saisir une version v1 si vous souhaitez utiliser l'API de réponse"
@@ -5422,12 +5327,6 @@
         "content": "Êtes-vous sûr de vouloir supprimer ce fournisseur de modèles ?",
         "title": "Supprimer le fournisseur"
       },
-      "dmxapi": {
-        "platform_enterprise": "ssvip.DMXAPI.com (Entreprise)",
-        "platform_international": "www.DMXAPI.com (International)",
-        "platform_official": "www.DMXAPI.cn (CNY)",
-        "select_platform": "Sélectionner la plateforme"
-      },
       "docs_check": "Voir",
       "docs_more_details": "Obtenir plus de détails",
       "filter": {
@@ -5447,13 +5346,6 @@
       "oauth": {
         "balance": "Solde",
         "button": "Войти через аккаунт {{provider}}",
-        "cherryIn": {
-          "description": "Connectez-vous à votre serveur New-API auto-hébergé à l'aide d'OAuth 2.0 (PKCE)",
-          "logged_in": "Connecté via OAuth",
-          "login_button": "Se connecter avec OAuth",
-          "logout_button": "Déconnexion",
-          "title": "Connexion OAuth"
-        },
         "connect": "Connecter {{provider}}",
         "description": "Этот сервис предоставляется <website>{{provider}}</website>",
         "error": "Échec de l'authentification",
@@ -5476,35 +5368,7 @@
       "remove_invalid_keys": "Supprimer les clés invalides",
       "search": "Rechercher une plateforme de modèles...",
       "search_placeholder": "Rechercher un ID ou un nom de modèle",
-      "title": "Services de modèles",
-      "vertex_ai": {
-        "api_host_help": "Adresse API de Vertex AI, il n'est pas recommandé de la remplir, généralement utilisée pour un proxy inverse",
-        "documentation": "Consultez la documentation officielle pour plus de détails sur la configuration :",
-        "learn_more": "En savoir plus",
-        "location": "Région",
-        "location_help": "La région du service Vertex AI, par exemple us-central1. Ce champ n'est pas lu depuis le JSON du compte de service et doit être saisi manuellement.",
-        "location_placeholder": "Sélectionner une région Vertex AI",
-        "project_id": "ID du projet",
-        "project_id_help": "Votre identifiant de projet Google Cloud",
-        "project_id_placeholder": "votre-id-projet-google-cloud",
-        "service_account": {
-          "auth_success": "Authentification du compte de service réussie",
-          "client_email": "E-mail du client",
-          "client_email_help": "Champ client_email provenant du fichier de clé JSON téléchargé depuis Google Cloud Console",
-          "client_email_placeholder": "Veuillez saisir l'e-mail du compte de service",
-          "description": "Authentification via un compte de service, adaptée aux environnements où ADC n'est pas utilisable",
-          "incomplete_config": "Veuillez d'abord compléter la configuration des informations du compte de service",
-          "json_input": "Service Account JSON",
-          "json_input_help": "Collez le contenu complet de la clé JSON. Après analyse, seuls project_id, client_email et private_key sont enregistrés, et le JSON brut est effacé.",
-          "json_input_placeholder": "Collez le contenu complet de la clé JSON du compte de service",
-          "json_parse_error": "Impossible d'analyser le Service Account JSON. Veuillez vérifier que le format est correct.",
-          "json_parse_success": "Service Account JSON analysé",
-          "private_key": "Clé privée",
-          "private_key_help": "Champ private_key provenant du fichier de clé JSON téléchargé depuis Google Cloud Console",
-          "private_key_placeholder": "Veuillez saisir la clé privée du compte de service",
-          "title": "Configuration du compte de service"
-        }
-      }
+      "title": "Services de modèles"
     },
     "proxy": {
       "address": "Adresse du proxy",

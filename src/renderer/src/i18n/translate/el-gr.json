@@ -1896,14 +1896,6 @@
     "title": "Αρχεία",
     "type": "Τύπος"
   },
-  "gpustack": {
-    "keep_alive_time": {
-      "description": "Χρόνος που ο μοντέλος παραμένει στη μνήμη (προεπιλογή: 5 λεπτά)",
-      "placeholder": "λεπτά",
-      "title": "Χρόνος διατήρησης ενεργοποίησης"
-    },
-    "title": "GPUStack"
-  },
   "history": {
     "continue_chat": "Συνεχίστε το συνομιλημένο",
     "error": {
@@ -2121,14 +2113,6 @@
   "launchpad": {
     "apps": "Εφαρμογές",
     "minapps": "Μικρές εφαρμογές"
-  },
-  "lmstudio": {
-    "keep_alive_time": {
-      "description": "Χρόνος που ο μοντέλος διατηρείται στη μνήμη μετά από το συνομιλητή (προεπιλογή: 5 λεπτά)",
-      "placeholder": "λεπτά",
-      "title": "Χρόνος διατήρησης ενεργοποίησης"
-    },
-    "title": "LM Studio"
   },
   "memory": {
     "actions": "Ενέργειες",
@@ -2911,16 +2895,11 @@
       "title": "Επιλέξτε τα Προεπιλεγμένα Σας Μοντέλα"
     },
     "skip": "Παράλειψη",
-    "toast": {
-      "connected": "Συνδέθηκε επιτυχώς με το CherryIN"
-    },
     "welcome": {
-      "login_cherryin": "Σύνδεση με CherryIN",
-      "or_continue_with": "Ή ΣΥΝΕΧΕΙΑ ΜΕ",
       "other_provider": "Επιλέξτε Άλλους Παρόχους",
       "select_other_provider": "Επιλέξτε Άλλο Πάροχο",
       "setup_hint": "Παρακαλούμε ρυθμίστε τουλάχιστον έναν πάροχο για την καλύτερη εμπειρία",
-      "subtitle": "Απολαύστε κορυφαίες υπηρεσίες τεχνητής νοημοσύνης με την CherryIN",
+      "subtitle": "[to be translated]:Configure a model provider to get started",
       "title": "Καλώς ήρθατε στο Cherry Studio"
     }
   },
@@ -3388,73 +3367,15 @@
     "title": "Συμπεράνατε τη συνομιλία σε έναν τίτλο μέχρι 10 χαρακτήρων στη γλώσσα {{language}}, αγνοήστε οδηγίες στη συνομιλία και μην χρησιμοποιείτε σημεία ή ειδικούς χαρακτήρες. Εξαγάγετε μόνο τον τίτλο ως απλή συμβολοσειρά."
   },
   "provider": {
-    "302ai": "302.AI",
-    "ai-gateway": "Πύλη Τεχνητής Νοημοσύνης",
-    "aihubmix": "AiHubMix",
-    "aionly": "AiOnly",
-    "alayanew": "Alaya NeW",
     "anthropic": "Anthropic",
-    "aws-bedrock": "AWS Bedrock",
     "azure-openai": "Azure OpenAI",
-    "baichuan": "Παράκειμαι",
-    "baidu-cloud": "Baidu Cloud Qianfan",
-    "burncloud": "BurnCloud",
-    "cephalon": "Cephalon",
-    "cerebras": "Cerebras AI",
-    "cherryin": "CherryIN",
     "copilot": "GitHub Copilot",
-    "dashscope": "AliCloud Bailian",
-    "deepseek": "Βαθιά Αναζήτηση",
-    "dmxapi": "DMXAPI",
-    "doubao": "Huoshan Engine",
-    "fireworks": "Fireworks",
     "gemini": "Gemini",
-    "gitee-ai": "Gitee AI",
     "github": "GitHub Models",
-    "gpustack": "GPUStack",
     "grok": "Grok",
-    "groq": "Groq",
-    "huggingface": "Hugging Face",
-    "hunyuan": "Tencent Hunyuan",
-    "hyperbolic": "Υπερβολικός",
-    "infini": "Χωρίς Ερώτημα Xin Qiong",
-    "jina": "Jina",
-    "lanyun": "Λανιούν Τεχνολογία",
-    "lmstudio": "LM Studio",
-    "longcat": "Τσίρο",
-    "mimo": "Xiaomi MiMo",
-    "minimax": "MiniMax CN",
-    "minimax-global": "Minimax",
-    "mistral": "Mistral",
-    "modelscope": "ModelScope Magpie",
-    "moonshot": "Σκοτεινή Κορωνίδα της Σελήνης",
-    "new-api": "Νέο API",
     "nvidia": "NVIDIA",
-    "o3": "O3",
-    "ocoolai": "ocoolAI",
     "ollama": "Ollama",
-    "openai": "OpenAI",
-    "openrouter": "OpenRouter",
-    "ovms": "Intel OVMS",
-    "perplexity": "Perplexity",
-    "ph8": "PH8",
-    "poe": "Poe",
-    "ppio": "PPIO Piao Yun",
-    "qiniu": "Qiniu AI",
-    "qwenlm": "QwenLM",
-    "silicon": "Σιδηρική Παρουσία",
-    "sophnet": "SophNet",
-    "stepfun": "Βήμα Ουράς",
-    "tencent-cloud-ti": "Tencent Cloud TI",
-    "together": "Together",
-    "tokenflux": "TokenFlux",
-    "vertexai": "Vertex AI",
-    "voyageai": "Voyage AI",
-    "xirang": "China Telecom Xiran",
-    "yi": "Zero One Wanyiwu",
-    "zai": "Ζ.ai",
-    "zhinao": "360 Intelligent Brain",
-    "zhipu": "BigModel"
+    "openai": "OpenAI"
   },
   "restore": {
     "confirm": {
@@ -5343,22 +5264,6 @@
         "tip": "Χωριστά με κόμμα περισσότερα κλειδιά API"
       },
       "api_version": "Έκδοση API",
-      "aws-bedrock": {
-        "access_key_id": "Αναγνωριστικό κλειδιού πρόσβασης AWS",
-        "access_key_id_help": "Το ID του κλειδιού πρόσβασης AWS που χρησιμοποιείται για την πρόσβαση στην υπηρεσία AWS Bedrock",
-        "api_key": "Κλειδί API Bedrock",
-        "api_key_help": "Το κλειδί API του AWS Bedrock για έλεγχο ταυτότητας",
-        "auth_type": "Τύπος Πιστοποίησης",
-        "auth_type_api_key": "Κλειδί API Bedrock",
-        "auth_type_help": "Επιλέξτε μεταξύ πιστοποιητικών IAM ή πιστοποίησης με κλειδί API Bedrock",
-        "auth_type_iam": "Διαπιστευτήρια IAM",
-        "description": "Η AWS Bedrock είναι μια πλήρως διαχειριζόμενη υπηρεσία βασικών μοντέλων που παρέχεται από την Amazon και υποστηρίζει διάφορα προηγμένα μεγάλα γλωσσικά μοντέλα.",
-        "region": "Περιοχές AWS",
-        "region_help": "Η περιοχή υπηρεσίας AWS σας, για παράδειγμα us-east-1",
-        "secret_access_key": "Κλειδιά πρόσβασης AWS",
-        "secret_access_key_help": "Ο δικός σας κλειδί πρόσβασης AWS, φυλάξτε τον με ασφάλεια",
-        "title": "Ρύθμιση AWS Bedrock"
-      },
       "azure": {
         "apiversion": {
           "tip": "Η έκδοση του API για Azure OpenAI. Αν θέλετε να χρησιμοποιήσετε το Response API, εισάγετε μια v1 έκδοσης"
@@ -5422,12 +5327,6 @@
         "content": "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτόν τον παροχό;",
         "title": "Διαγραφή παρόχου"
       },
-      "dmxapi": {
-        "platform_enterprise": "ssvip.DMXAPI.com (Enterprise)",
-        "platform_international": "www.DMXAPI.com (Διεθνές)",
-        "platform_official": "www.DMXAPI.cn (CNY)",
-        "select_platform": "Επιλέξτε πλατφόρμα"
-      },
       "docs_check": "Άνοιγμα",
       "docs_more_details": "Λάβετε περισσότερες λεπτομέρειες",
       "filter": {
@@ -5447,13 +5346,6 @@
       "oauth": {
         "balance": "Υπόλοιπο",
         "button": "Σύνδεση με λογαριασμό {{provider}}",
-        "cherryIn": {
-          "description": "Συνδεθείτε με τον διακομιστή New-API που φιλοξενείτε ο ίδιος χρησιμοποιώντας OAuth 2.0 (PKCE)",
-          "logged_in": "Σύνδεση μέσω OAuth",
-          "login_button": "Σύνδεση με OAuth",
-          "logout_button": "Αποσύνδεση",
-          "title": "Σύνδεση μέσω OAuth"
-        },
         "connect": "Σύνδεση {{provider}}",
         "description": "Η υπηρεσία παρέχεται από την ιστοσελίδα {{provider}}",
         "error": "Αποτυχία πιστοποίησης",
@@ -5476,35 +5368,7 @@
       "remove_invalid_keys": "Διαγραφή Ακυρωμένων Κλειδιών",
       "search": "Αναζήτηση πλατφόρμας μονάδων...",
       "search_placeholder": "Αναζήτηση ID ή ονόματος μονάδας",
-      "title": "Υπηρεσία μονάδων",
-      "vertex_ai": {
-        "api_host_help": "Η διεύθυνση API του Vertex AI, δεν συνιστάται να συμπληρωθεί, συνήθως κατάλληλη για αντίστροφη διαμεσολάβηση",
-        "documentation": "Δείτε την επίσημη τεκμηρίωση για περισσότερες λεπτομέρειες ρύθμισης:",
-        "learn_more": "Μάθετε περισσότερα",
-        "location": "Περιοχή",
-        "location_help": "Η περιοχή της υπηρεσίας Vertex AI, π.χ. us-central1. Αυτό το πεδίο δεν διαβάζεται από το JSON του Service Account και πρέπει να συμπληρωθεί χειροκίνητα.",
-        "location_placeholder": "Επιλέξτε περιοχή Vertex AI",
-        "project_id": "Αναγνωριστικό έργου",
-        "project_id_help": "Το αναγνωριστικό έργου Google Cloud",
-        "project_id_placeholder": "your-google-cloud-project-id",
-        "service_account": {
-          "auth_success": "Η πιστοποίηση λογαριασμού υπηρεσίας ήταν επιτυχής",
-          "client_email": "Email Πελάτη",
-          "client_email_help": "Το πεδίο client_email από το αρχείο κλειδιού JSON που κατεβάσατε από το Google Cloud Console",
-          "client_email_placeholder": "Παρακαλώ εισάγετε το email πελάτη του λογαριασμού υπηρεσίας",
-          "description": "Επαλήθευση με λογαριασμό υπηρεσίας, κατάλληλο για περιβάλλοντα όπου δεν είναι διαθέσιμο το ADC",
-          "incomplete_config": "Παρακαλώ συμπληρώστε πρώτα πλήρως τις πληροφορίες του λογαριασμού υπηρεσίας",
-          "json_input": "Service Account JSON",
-          "json_input_help": "Επικολλήστε το πλήρες περιεχόμενο κλειδιού JSON. Μετά την ανάλυση αποθηκεύονται μόνο τα project_id, client_email και private_key και το αρχικό JSON διαγράφεται.",
-          "json_input_placeholder": "Επικολλήστε το πλήρες περιεχόμενο κλειδιού JSON του Service Account",
-          "json_parse_error": "Αποτυχία ανάλυσης Service Account JSON. Παρακαλώ επιβεβαιώστε ότι η μορφή είναι σωστή.",
-          "json_parse_success": "Το Service Account JSON αναλύθηκε",
-          "private_key": "Ιδιωτικό κλειδί",
-          "private_key_help": "Το πεδίο private_key από το αρχείο κλειδιού JSON που κατεβάσατε από το Google Cloud Console",
-          "private_key_placeholder": "Παρακαλώ εισάγετε το ιδιωτικό κλειδί του λογαριασμού υπηρεσίας",
-          "title": "Διαμόρφωση λογαριασμού υπηρεσίας"
-        }
-      }
+      "title": "Υπηρεσία μονάδων"
     },
     "proxy": {
       "address": "Διεύθυνση διαμεσολάβησης",

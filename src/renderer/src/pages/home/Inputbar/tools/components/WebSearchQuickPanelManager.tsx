@@ -1,14 +1,6 @@
-import { BaiduOutlined, GoogleOutlined } from '@ant-design/icons'
+import { GoogleOutlined } from '@ant-design/icons'
 import { loggerService } from '@logger'
-import {
-  BingLogo,
-  BochaLogo,
-  ExaLogo,
-  QueritLogo,
-  SearXNGLogo,
-  TavilyLogo,
-  ZhipuLogo
-} from '@renderer/components/Icons'
+import { BingLogo } from '@renderer/components/Icons'
 import type { QuickPanelListItem } from '@renderer/components/QuickPanel'
 import { QuickPanelReservedSymbol } from '@renderer/components/QuickPanel'
 import {
@@ -44,20 +36,6 @@ export const WebSearchProviderIcon = ({
   color?: string
 }) => {
   switch (pid) {
-    case 'bocha':
-      return <BochaLogo className="icon" width={size} height={size} color={color} />
-    case 'exa':
-      return <ExaLogo className="icon" width={size - 2} height={size} color={color} />
-    case 'tavily':
-      return <TavilyLogo className="icon" width={size} height={size} color={color} />
-    case 'zhipu':
-      return <ZhipuLogo className="icon" width={size} height={size} color={color} />
-    case 'searxng':
-      return <SearXNGLogo className="icon" width={size} height={size} color={color} />
-    case 'querit':
-      return <QueritLogo className="icon" width={size} height={size} color={color} />
-    case 'local-baidu':
-      return <BaiduOutlined size={size} style={{ color, fontSize: size }} />
     case 'local-bing':
       return <BingLogo className="icon" width={size} height={size} color={color} />
     case 'local-google':

@@ -558,16 +558,6 @@ export type LanguageVarious =
 
 export type CodeStyleVarious = 'auto' | string
 
-export type WebDavConfig = {
-  webdavHost: string
-  webdavUser?: string
-  webdavPass?: string
-  webdavPath?: string
-  fileName?: string
-  skipBackupFile?: boolean
-  disableStream?: boolean
-}
-
 export type AppInfo = {
   version: string
   isPackaged: boolean
@@ -703,16 +693,8 @@ export type ExternalToolResult = {
 }
 
 export const WebSearchProviderIds = {
-  zhipu: 'zhipu',
-  tavily: 'tavily',
-  searxng: 'searxng',
-  exa: 'exa',
-  'exa-mcp': 'exa-mcp',
-  bocha: 'bocha',
-  querit: 'querit',
   'local-google': 'local-google',
-  'local-bing': 'local-bing',
-  'local-baidu': 'local-baidu'
+  'local-bing': 'local-bing'
 } as const
 
 export type WebSearchProviderId = keyof typeof WebSearchProviderIds
@@ -1010,20 +992,6 @@ export interface StoreSyncAction {
     fromSync?: boolean
     source?: string
   }
-}
-
-export type S3Config = {
-  endpoint: string
-  region: string
-  bucket: string
-  accessKeyId: string
-  secretAccessKey: string
-  root?: string
-  fileName?: string
-  skipBackupFile: boolean
-  autoSync: boolean
-  syncInterval: number
-  maxBackups: number
 }
 
 export type { Message } from './newMessage'

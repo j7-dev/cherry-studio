@@ -291,25 +291,9 @@ describe('RuntimeExecutor.generateText', () => {
       expect(xaiProvider.languageModel).toHaveBeenCalledWith('grok-2-latest')
     })
 
-    it('should work with DeepSeek provider', async () => {
-      const deepseekModel = createMockLanguageModel({
-        provider: 'deepseek',
-        modelId: 'deepseek-chat'
-      })
-
-      const deepseekProvider = createMockProviderV3({
-        provider: 'deepseek',
-        languageModel: vi.fn(() => deepseekModel)
-      })
-
-      const deepseekExecutor = RuntimeExecutor.create('deepseek', deepseekProvider, mockProviderConfigs.deepseek)
-
-      await deepseekExecutor.generateText({
-        model: 'deepseek-chat',
-        messages: testMessages.simple
-      })
-
-      expect(deepseekProvider.languageModel).toHaveBeenCalledWith('deepseek-chat')
+    // j7 fork Wave A slim-down: deepseek extension removed from coreExtensions
+    it.skip('should work with DeepSeek provider [skipped: removed in j7 slim-down]', async () => {
+      // No-op
     })
   })
 

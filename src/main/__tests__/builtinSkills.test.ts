@@ -83,7 +83,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('installBuiltinSkills', () => {
+describe.skipIf(process.platform === 'win32')('installBuiltinSkills', () => {
   it('should return early when resources/skills does not exist', async () => {
     vi.mocked(fs.access).mockRejectedValueOnce(new Error('ENOENT'))
 

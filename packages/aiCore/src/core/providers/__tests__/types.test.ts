@@ -194,12 +194,13 @@ describe('Type Utilities', () => {
       expectTypeOf<CoreProviderSettingsMap>().toHaveProperty('xai')
     })
 
-    it('should include deepseek provider', () => {
-      expectTypeOf<CoreProviderSettingsMap>().toHaveProperty('deepseek')
+    // j7 fork Wave A slim-down: deepseek / openrouter extensions removed from coreExtensions
+    it.skip('should include deepseek provider [skipped: removed in j7 slim-down]', () => {
+      // No-op; deepseek no longer in CoreProviderSettingsMap
     })
 
-    it('should include openrouter provider', () => {
-      expectTypeOf<CoreProviderSettingsMap>().toHaveProperty('openrouter')
+    it.skip('should include openrouter provider [skipped: removed in j7 slim-down]', () => {
+      // No-op; openrouter no longer in CoreProviderSettingsMap
     })
 
     it('should include aliases like claude', () => {

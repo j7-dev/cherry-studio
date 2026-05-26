@@ -10,44 +10,16 @@ import { extensions } from '../index'
 describe('Auto-Extracted Type System', () => {
   describe('Runtime and Type Consistency', () => {
     it('运行时 IDs 应该自动提取到类型系统', () => {
-      // 从运行时获取所有 IDs（包括主 ID 和别名）
+      // j7 fork: extensions 已縮減至 2 個（ollama + github-copilot-openai-compatible）
       const runtimeIds = extensions.flatMap((ext) => ext.getProviderIds())
 
-      // 🎯 Zero maintenance - 不再需要手动声明类型！
-      // 类型系统会自动从 projectExtensions 数组中提取所有 IDs
+      const expectedMainIds: AppProviderId[] = ['ollama', 'github-copilot-openai-compatible']
+      const expectedAliases: AppProviderId[] = ['copilot', 'github-copilot']
 
-      // 验证主要的 project provider IDs
-      const expectedMainIds: AppProviderId[] = [
-        'google-vertex',
-        'google-vertex-anthropic',
-        'github-copilot-openai-compatible',
-        'bedrock',
-        'perplexity',
-        'mistral',
-        'huggingface',
-        'gateway',
-        'cerebras',
-        'ollama'
-      ]
-
-      // 验证别名
-      const expectedAliases: AppProviderId[] = [
-        'vertexai',
-        'vertexai-anthropic',
-        'copilot',
-        'github-copilot',
-        'aws-bedrock',
-        'hf',
-        'hugging-face',
-        'ai-gateway'
-      ]
-
-      // 验证所有期望的 ID 都存在于运行时
       ;[...expectedMainIds, ...expectedAliases].forEach((id) => {
         expect(runtimeIds).toContain(id)
       })
 
-      // 验证数量一致
       const uniqueRuntimeIds = [...new Set(runtimeIds)]
       expect(uniqueRuntimeIds.length).toBeGreaterThanOrEqual(expectedMainIds.length + expectedAliases.length)
     })

@@ -13,7 +13,7 @@ vi.mock('@renderer/services/WebSearchService', () => ({
 describe('webSearchToolWithPreExtractedKeywords', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(WebSearchService.getWebSearchProvider).mockReturnValue({ id: 'tavily' } as any)
+    vi.mocked(WebSearchService.getWebSearchProvider).mockReturnValue({ id: 'local-google' } as any)
     vi.mocked(WebSearchService.processWebsearch).mockResolvedValue({
       query: 'first | second',
       results: [
@@ -28,7 +28,7 @@ describe('webSearchToolWithPreExtractedKeywords', () => {
 
   it('deduplicates queries, limits them, keeps full URLs in output, and shortens model URLs', async () => {
     const searchTool = webSearchToolWithPreExtractedKeywords(
-      'tavily',
+      'local-google',
       {
         question: [' first ', 'FIRST', 'second', 'third', 'fourth']
       },
@@ -40,7 +40,7 @@ describe('webSearchToolWithPreExtractedKeywords', () => {
 
     expect(WebSearchService.processWebsearch).toHaveBeenCalledTimes(1)
     expect(WebSearchService.processWebsearch).toHaveBeenCalledWith(
-      { id: 'tavily' },
+      { id: 'local-google' },
       {
         websearch: {
           question: ['first', 'second', 'third'],
@@ -75,7 +75,7 @@ describe('webSearchToolWithPreExtractedKeywords', () => {
     )
 
     const searchTool = webSearchToolWithPreExtractedKeywords(
-      'tavily',
+      'local-google',
       {
         question: ['first']
       },
@@ -89,7 +89,7 @@ describe('webSearchToolWithPreExtractedKeywords', () => {
 
     expect(WebSearchService.processWebsearch).toHaveBeenCalledTimes(1)
     expect(WebSearchService.processWebsearch).toHaveBeenCalledWith(
-      { id: 'tavily' },
+      { id: 'local-google' },
       {
         websearch: {
           question: ['first context'],

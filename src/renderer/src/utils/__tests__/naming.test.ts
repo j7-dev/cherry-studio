@@ -300,7 +300,7 @@ describe('naming', () => {
   describe('getFancyProviderName', () => {
     it('should get i18n name for system provider', () => {
       const mockSystemProvider: SystemProvider = {
-        id: 'dashscope',
+        id: 'anthropic',
         type: 'openai',
         name: 'whatever',
         apiHost: 'whatever',
@@ -309,7 +309,7 @@ describe('naming', () => {
         isSystem: true
       }
       // 默认 i18n 环境是 en-us
-      expect(getFancyProviderName(mockSystemProvider)).toBe('Alibaba Cloud')
+      expect(getFancyProviderName(mockSystemProvider)).toBe('Anthropic')
     })
 
     it('should get name for custom provider', () => {

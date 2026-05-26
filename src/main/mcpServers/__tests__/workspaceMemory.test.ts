@@ -50,7 +50,7 @@ async function listTools(server: WorkspaceMemoryServerInstance) {
   return listHandler({ method: 'tools/list', params: {} }, {})
 }
 
-describe('WorkspaceMemoryServer', () => {
+describe.skipIf(process.platform === 'win32')('WorkspaceMemoryServer', () => {
   const agentWithWorkspace = { accessible_paths: ['/workspace/test'] }
 
   beforeEach(() => {

@@ -28,7 +28,6 @@ import type {
   MinAppRegionFilter,
   OpenAIServiceTier,
   PaintingProvider,
-  S3Config,
   SidebarIcon,
   TranslateLanguageCode
 } from '@renderer/types'
@@ -41,14 +40,10 @@ import type {
 import { API_SERVER_DEFAULTS, UpgradeChannel } from '@shared/config/constant'
 import { v4 as uuid } from 'uuid'
 
-import type { RemoteSyncState } from './backup'
-
 export type SendMessageShortcut = 'Enter' | 'Shift+Enter' | 'Ctrl+Enter' | 'Command+Enter' | 'Alt+Enter'
 
 // Re-export for backward compatibility
 export { DEFAULT_SIDEBAR_ICONS }
-
-export interface NutstoreSyncRuntime extends RemoteSyncState {}
 
 export type AssistantIconType = 'model' | 'emoji' | 'none'
 
@@ -130,16 +125,6 @@ export interface SettingsState {
   messageNavigation: 'none' | 'buttons' | 'anchor'
   // 数据目录设置
   skipBackupFile: boolean
-  // webdav 配置 host, user, pass, path
-  webdavHost: string
-  webdavUser: string
-  webdavPass: string
-  webdavPath: string
-  webdavAutoSync: boolean
-  webdavSyncInterval: number
-  webdavMaxBackups: number
-  webdavSkipBackupFile: boolean
-  webdavDisableStream: boolean
   translateModelPrompt: string
   autoTranslateWithSpace: boolean
   showTranslateConfirm: boolean
@@ -172,20 +157,9 @@ export interface SettingsState {
   notionExportReasoning: boolean
   excludeCitationsInExport: boolean
   standardizeCitationsInExport: boolean
-  yuqueToken: string | null
-  yuqueUrl: string | null
-  yuqueRepoId: string | null
-  joplinToken: string | null
-  joplinUrl: string | null
-  joplinExportReasoning: boolean
   defaultObsidianVault: string | null
   /** This state is actaully default assistant preset */
   defaultAgent: string | null
-  // 思源笔记配置
-  siyuanApiUrl: string | null
-  siyuanToken: string | null
-  siyuanBoxId: string | null
-  siyuanRootPath: string | null
   // 订阅的助手地址
   agentssubscribeUrl: string | null
   // MinApps
@@ -208,10 +182,7 @@ export interface SettingsState {
     markdown: boolean
     markdown_reason: boolean
     notion: boolean
-    yuque: boolean
-    joplin: boolean
     obsidian: boolean
-    siyuan: boolean
     docx: boolean
     plain_text: boolean
     notes: boolean
@@ -240,7 +211,6 @@ export interface SettingsState {
   localBackupMaxBackups: number
   localBackupSkipBackupFile: boolean
   defaultPaintingProvider: PaintingProvider
-  s3: S3Config
   // Developer mode
   enableDeveloperMode: boolean
   // UI
@@ -326,15 +296,6 @@ export const initialState: SettingsState = {
   gridPopoverTrigger: 'click',
   messageNavigation: 'none',
   skipBackupFile: false,
-  webdavHost: '',
-  webdavUser: '',
-  webdavPass: '',
-  webdavPath: '/cherry-studio',
-  webdavAutoSync: false,
-  webdavSyncInterval: 0,
-  webdavMaxBackups: 0,
-  webdavSkipBackupFile: false,
-  webdavDisableStream: false,
   translateModelPrompt: TRANSLATE_PROMPT,
   autoTranslateWithSpace: false,
   showTranslateConfirm: true,
@@ -362,18 +323,8 @@ export const initialState: SettingsState = {
   notionExportReasoning: false,
   excludeCitationsInExport: false,
   standardizeCitationsInExport: false,
-  yuqueToken: '',
-  yuqueUrl: '',
-  yuqueRepoId: '',
-  joplinToken: '',
-  joplinUrl: '',
-  joplinExportReasoning: false,
   defaultObsidianVault: null,
   defaultAgent: null,
-  siyuanApiUrl: null,
-  siyuanToken: null,
-  siyuanBoxId: null,
-  siyuanRootPath: null,
   agentssubscribeUrl: '',
   // MinApps
   maxKeepAliveMinapps: 3,
@@ -396,10 +347,7 @@ export const initialState: SettingsState = {
     markdown: true,
     markdown_reason: true,
     notion: true,
-    yuque: true,
-    joplin: true,
     obsidian: true,
-    siyuan: true,
     docx: true,
     plain_text: true,
     notes: true
@@ -425,18 +373,6 @@ export const initialState: SettingsState = {
   localBackupMaxBackups: 0,
   localBackupSkipBackupFile: false,
   defaultPaintingProvider: 'cherryin',
-  s3: {
-    endpoint: '',
-    region: '',
-    bucket: '',
-    accessKeyId: '',
-    secretAccessKey: '',
-    root: '',
-    autoSync: false,
-    syncInterval: 0,
-    maxBackups: 0,
-    skipBackupFile: false
-  },
 
   // Developer mode
   enableDeveloperMode: false,
@@ -563,33 +499,6 @@ const settingsSlice = createSlice({
     },
     setSkipBackupFile: (state, action: PayloadAction<boolean>) => {
       state.skipBackupFile = action.payload
-    },
-    setWebdavHost: (state, action: PayloadAction<string>) => {
-      state.webdavHost = action.payload
-    },
-    setWebdavUser: (state, action: PayloadAction<string>) => {
-      state.webdavUser = action.payload
-    },
-    setWebdavPass: (state, action: PayloadAction<string>) => {
-      state.webdavPass = action.payload
-    },
-    setWebdavPath: (state, action: PayloadAction<string>) => {
-      state.webdavPath = action.payload
-    },
-    setWebdavAutoSync: (state, action: PayloadAction<boolean>) => {
-      state.webdavAutoSync = action.payload
-    },
-    setWebdavSyncInterval: (state, action: PayloadAction<number>) => {
-      state.webdavSyncInterval = action.payload
-    },
-    setWebdavMaxBackups: (state, action: PayloadAction<number>) => {
-      state.webdavMaxBackups = action.payload
-    },
-    setWebdavSkipBackupFile: (state, action: PayloadAction<boolean>) => {
-      state.webdavSkipBackupFile = action.payload
-    },
-    setWebdavDisableStream: (state, action: PayloadAction<boolean>) => {
-      state.webdavDisableStream = action.payload
     },
     setCodeExecution: (state, action: PayloadAction<{ enabled?: boolean; timeoutMinutes?: number }>) => {
       if (action.payload.enabled !== undefined) {
@@ -751,24 +660,6 @@ const settingsSlice = createSlice({
     setStandardizeCitationsInExport: (state, action: PayloadAction<boolean>) => {
       state.standardizeCitationsInExport = action.payload
     },
-    setYuqueToken: (state, action: PayloadAction<string>) => {
-      state.yuqueToken = action.payload
-    },
-    setYuqueRepoId: (state, action: PayloadAction<string>) => {
-      state.yuqueRepoId = action.payload
-    },
-    setYuqueUrl: (state, action: PayloadAction<string>) => {
-      state.yuqueUrl = action.payload
-    },
-    setJoplinToken: (state, action: PayloadAction<string>) => {
-      state.joplinToken = action.payload
-    },
-    setJoplinUrl: (state, action: PayloadAction<string>) => {
-      state.joplinUrl = action.payload
-    },
-    setJoplinExportReasoning: (state, action: PayloadAction<boolean>) => {
-      state.joplinExportReasoning = action.payload
-    },
     setMessageNavigation: (state, action: PayloadAction<'none' | 'buttons' | 'anchor'>) => {
       state.messageNavigation = action.payload
     },
@@ -777,18 +668,6 @@ const settingsSlice = createSlice({
     },
     setDefaultAgent: (state, action: PayloadAction<string>) => {
       state.defaultAgent = action.payload
-    },
-    setSiyuanApiUrl: (state, action: PayloadAction<string>) => {
-      state.siyuanApiUrl = action.payload
-    },
-    setSiyuanToken: (state, action: PayloadAction<string>) => {
-      state.siyuanToken = action.payload
-    },
-    setSiyuanBoxId: (state, action: PayloadAction<string>) => {
-      state.siyuanBoxId = action.payload
-    },
-    setSiyuanRootPath: (state, action: PayloadAction<string>) => {
-      state.siyuanRootPath = action.payload
     },
     setAgentssubscribeUrl: (state, action: PayloadAction<string>) => {
       state.agentssubscribeUrl = action.payload
@@ -866,12 +745,6 @@ const settingsSlice = createSlice({
     setDefaultPaintingProvider: (state, action: PayloadAction<PaintingProvider>) => {
       state.defaultPaintingProvider = action.payload
     },
-    setS3: (state, action: PayloadAction<S3Config>) => {
-      state.s3 = action.payload
-    },
-    setS3Partial: (state, action: PayloadAction<Partial<S3Config>>) => {
-      state.s3 = { ...state.s3, ...action.payload }
-    },
     setEnableDeveloperMode: (state, action: PayloadAction<boolean>) => {
       state.enableDeveloperMode = action.payload
     },
@@ -941,15 +814,6 @@ export const {
   setRenderInputMessageAsMarkdown,
   setClickAssistantToShowTopic,
   setSkipBackupFile,
-  setWebdavHost,
-  setWebdavUser,
-  setWebdavPass,
-  setWebdavPath,
-  setWebdavAutoSync,
-  setWebdavSyncInterval,
-  setWebdavMaxBackups,
-  setWebdavSkipBackupFile,
-  setWebdavDisableStream,
   setCodeExecution,
   setCodeEditor,
   setCodeViewer,
@@ -987,20 +851,10 @@ export const {
   setNotionExportReasoning,
   setExcludeCitationsInExport,
   setStandardizeCitationsInExport,
-  setYuqueToken,
-  setYuqueRepoId,
-  setYuqueUrl,
-  setJoplinToken,
-  setJoplinUrl,
-  setJoplinExportReasoning,
   setMessageNavigation,
   setDefaultObsidianVault,
   setDefaultAgent,
-  setSiyuanApiUrl,
-  setSiyuanToken,
-  setSiyuanBoxId,
   setAgentssubscribeUrl,
-  setSiyuanRootPath,
   setMaxKeepAliveMinapps,
   setShowOpenedMinappsInSidebar,
   setMinappsOpenLinkExternal,
@@ -1025,8 +879,6 @@ export const {
   setLocalBackupMaxBackups,
   setLocalBackupSkipBackupFile,
   setDefaultPaintingProvider,
-  setS3,
-  setS3Partial,
   setEnableDeveloperMode,
   setNavbarPosition,
   setShowMessageOutline,

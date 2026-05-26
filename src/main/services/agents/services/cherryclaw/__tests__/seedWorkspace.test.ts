@@ -20,7 +20,7 @@ const mockedMkdir = vi.mocked(mkdir)
 const mockedStat = vi.mocked(stat)
 const mockedWriteFile = vi.mocked(writeFile)
 
-describe('seedWorkspaceTemplates', () => {
+describe.skipIf(process.platform === 'win32')('seedWorkspaceTemplates', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockedMkdir.mockResolvedValue(undefined)

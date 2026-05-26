@@ -26,29 +26,11 @@ export interface PreprocessState {
 const initialState: PreprocessState = {
   providers: [
     {
-      id: 'mineru',
-      name: 'MinerU',
-      apiKey: '',
-      apiHost: 'https://mineru.net'
-    },
-    {
-      id: 'doc2x',
-      name: 'Doc2x',
-      apiKey: '',
-      apiHost: 'https://v2.doc2x.noedgeai.com'
-    },
-    {
       id: 'mistral',
       name: 'Mistral',
       model: 'mistral-ocr-latest',
       apiKey: '',
       apiHost: 'https://api.mistral.ai'
-    },
-    {
-      id: 'open-mineru',
-      name: 'Open MinerU',
-      apiKey: '',
-      apiHost: ''
     },
     {
       id: 'paddleocr',
@@ -57,7 +39,7 @@ const initialState: PreprocessState = {
       apiHost: ''
     }
   ],
-  defaultProvider: 'mineru'
+  defaultProvider: 'mistral'
 }
 
 export const defaultPreprocessProviders = initialState.providers

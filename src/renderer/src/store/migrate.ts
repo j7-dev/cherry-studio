@@ -22,8 +22,9 @@ import {
   DEFAULT_TEMPERATURE,
   isMac
 } from '@renderer/config/constant'
+import { KEEP_PROVIDER_ID_SET } from '@renderer/config/keepProviders'
 import { allMinApps } from '@renderer/config/minapps'
-import { isFunctionCallingModel, isNotSupportTextDeltaModel, qwenModel, SYSTEM_MODELS } from '@renderer/config/models'
+import { isFunctionCallingModel, isNotSupportTextDeltaModel, SYSTEM_MODELS } from '@renderer/config/models'
 import { BUILTIN_OCR_PROVIDERS, BUILTIN_OCR_PROVIDERS_MAP, DEFAULT_OCR_PROVIDER } from '@renderer/config/ocr'
 import { TRANSLATE_PROMPT } from '@renderer/config/prompts'
 import { SYSTEM_PROVIDERS } from '@renderer/config/providers'
@@ -65,6 +66,20 @@ import { initialState as shortcutsInitialState } from './shortcuts'
 import { defaultWebSearchProviders } from './websearch'
 
 const logger = loggerService.withContext('Migrate')
+
+/**
+ * j7 fork CherryAI removal — 歷史 migration 用 placeholder
+ *
+ * 取代被移除的 `qwenModel`（指向已淘汰的 cherryai provider）。
+ * 歷史 migration 194/204 原本只是把 cherryai → cherryai 的同 provider 重指向，
+ * 改成 ollama placeholder 後語意一致（cherryai 已全面移除），且不引發 import 失敗。
+ */
+const OLLAMA_PLACEHOLDER_MODEL: Model = {
+  id: 'llama3',
+  name: 'Llama 3',
+  provider: 'ollama',
+  group: 'Llama'
+}
 
 // remove logo base64 data to reduce the size of the state
 function removeMiniAppIconsFromState(state: RootState) {
@@ -154,7 +169,7 @@ function addWebSearchProvider(state: RootState, id: string) {
   }
 }
 
-function updateWebSearchProvider(state: RootState, provider: Partial<WebSearchProvider>) {
+function updateWebSearchProvider(state: RootState, provider: Partial<WebSearchProvider> & { id?: string }) {
   if (state.websearch && state.websearch.providers) {
     const index = state.websearch.providers.findIndex((p) => p.id === provider.id)
     if (index !== -1) {
@@ -1229,9 +1244,10 @@ const migrateConfig = {
     try {
       const runtimeState = state.runtime as any
       if (runtimeState?.webdavSync) {
-        state.backup = state.backup || {}
-        state.backup = {
-          ...state.backup,
+        // j7 fork: webdavSync removed from BackupState; migration kept for compat
+        const backupAny = (state as any).backup || {}
+        ;(state as any).backup = {
+          ...backupAny,
           webdavSync: {
             lastSyncTime: runtimeState.webdavSync.lastSyncTime || null,
             syncing: runtimeState.webdavSync.syncing || false,
@@ -1409,7 +1425,7 @@ const migrateConfig = {
   '97': (state: RootState) => {
     try {
       addMiniApp(state, 'zai')
-      state.settings.webdavMaxBackups = 0
+      ;(state.settings as any).webdavMaxBackups = 0
       if (state.websearch && state.websearch.providers) {
         state.websearch.providers.forEach((provider) => {
           provider.basicAuthUsername = ''
@@ -1441,19 +1457,19 @@ const migrateConfig = {
       addWebSearchProvider(state, 'bocha')
 
       updateWebSearchProvider(state, {
-        id: 'exa',
+        id: 'exa' as any,
         apiHost: 'https://api.exa.ai'
       })
 
       updateWebSearchProvider(state, {
-        id: 'tavily',
+        id: 'tavily' as any,
         apiHost: 'https://api.tavily.com'
       })
 
       // Remove basic auth fields from exa and tavily
       if (state.websearch?.providers) {
         state.websearch.providers = state.websearch.providers.map((provider) => {
-          if (provider.id === 'exa' || provider.id === 'tavily') {
+          if ((provider.id as string) === 'exa' || (provider.id as string) === 'tavily') {
             // oxlint-disable-next-line @typescript-eslint/no-unused-vars
             const { basicAuthUsername, basicAuthPassword, ...rest } = provider
             return rest
@@ -1888,8 +1904,9 @@ const migrateConfig = {
         )
       }
 
-      if (!state.settings.s3) {
-        state.settings.s3 = settingsInitialState.s3
+      // j7 fork: S3 backup removed; migration preserved for compat but no-ops
+      if (!(state.settings as any).s3) {
+        ;(state.settings as any).s3 = {}
       }
 
       const langMap: Record<string, TranslateLanguageCode> = {
@@ -1950,8 +1967,8 @@ const migrateConfig = {
         }
       }
 
-      if (state.settings && typeof state.settings.webdavDisableStream === 'undefined') {
-        state.settings.webdavDisableStream = false
+      if (state.settings && typeof (state.settings as any).webdavDisableStream === 'undefined') {
+        ;(state.settings as any).webdavDisableStream = false
       }
 
       return state
@@ -2177,9 +2194,9 @@ const migrateConfig = {
       if (state.settings && state.settings.openAI && !state.settings.openAI.verbosity) {
         state.settings.openAI.verbosity = 'medium'
       }
-      // 为 nutstore 添加备份数量限制的默认值
-      if (state.nutstore && state.nutstore.nutstoreMaxBackups === undefined) {
-        state.nutstore.nutstoreMaxBackups = 0
+      // j7 fork: nutstore removed; migration kept for compat
+      if ((state as any).nutstore && (state as any).nutstore.nutstoreMaxBackups === undefined) {
+        ;(state as any).nutstore.nutstoreMaxBackups = 0
       }
       return state
     } catch (error) {
@@ -2315,7 +2332,7 @@ const migrateConfig = {
         // Update zhipu web search provider api key
         if (zhipuProvider.apiKey) {
           state?.websearch?.providers.forEach((provider) => {
-            if (provider.id === 'zhipu') {
+            if ((provider.id as string) === 'zhipu') {
               provider.apiKey = zhipuProvider.apiKey
             }
           })
@@ -2977,15 +2994,14 @@ const migrateConfig = {
   '184': (state: RootState) => {
     try {
       // Add exa-mcp (free) web search provider if not exists
-      const exaMcpExists = state.websearch.providers.some((p) => p.id === 'exa-mcp')
+      const exaMcpExists = state.websearch.providers.some((p) => (p.id as string) === 'exa-mcp')
       if (!exaMcpExists) {
-        // Find the index of 'exa' provider to insert after it
-        const exaIndex = state.websearch.providers.findIndex((p) => p.id === 'exa')
+        const exaIndex = state.websearch.providers.findIndex((p) => (p.id as string) === 'exa')
         const newProvider = {
-          id: 'exa-mcp' as const,
+          id: 'exa-mcp',
           name: 'ExaMCP',
           apiHost: 'https://mcp.exa.ai/mcp'
-        }
+        } as any
         if (exaIndex !== -1) {
           state.websearch.providers.splice(exaIndex + 1, 0, newProvider)
         } else {
@@ -3162,21 +3178,24 @@ const migrateConfig = {
   '194': (state: RootState) => {
     try {
       const GLM_4_5_FLASH_MODEL = 'glm-4.5-flash'
+      // j7 fork CherryAI removal: qwenModel (cherryai) → OLLAMA_PLACEHOLDER_MODEL
+      // 歷史邏輯：把 cherryai 的 glm-4.5-flash 切回 cherryai 的 qwen；
+      // 現邏輯：cherryai 已全面移除，統一指向 ollama placeholder（後續 migration 209 也會兜底）
       if (state.llm.defaultModel?.provider === 'cherryai' && state.llm.defaultModel?.id === GLM_4_5_FLASH_MODEL) {
-        state.llm.defaultModel = qwenModel
+        state.llm.defaultModel = OLLAMA_PLACEHOLDER_MODEL
       }
       if (state.llm.quickModel?.provider === 'cherryai' && state.llm.quickModel?.id === GLM_4_5_FLASH_MODEL) {
-        state.llm.quickModel = qwenModel
+        state.llm.quickModel = OLLAMA_PLACEHOLDER_MODEL
       }
       if (state.llm.translateModel?.provider === 'cherryai' && state.llm.translateModel?.id === GLM_4_5_FLASH_MODEL) {
-        state.llm.translateModel = qwenModel
+        state.llm.translateModel = OLLAMA_PLACEHOLDER_MODEL
       }
       state.assistants.assistants.forEach((assistant) => {
         if (assistant.model?.provider === 'cherryai' && assistant.model?.id === GLM_4_5_FLASH_MODEL) {
-          assistant.model = qwenModel
+          assistant.model = OLLAMA_PLACEHOLDER_MODEL
         }
         if (assistant.defaultModel?.provider === 'cherryai' && assistant.defaultModel?.id === GLM_4_5_FLASH_MODEL) {
-          assistant.defaultModel = qwenModel
+          assistant.defaultModel = OLLAMA_PLACEHOLDER_MODEL
         }
       })
       // Initialize mini app region filter setting
@@ -3345,21 +3364,24 @@ const migrateConfig = {
   },
   '204': (state: RootState) => {
     try {
+      // j7 fork CherryAI removal: qwenModel (cherryai) → OLLAMA_PLACEHOLDER_MODEL
+      // 歷史邏輯：把 cherryai → cherryai 的 qwen 重指向；
+      // 現邏輯：cherryai 全面移除，統一指向 ollama placeholder
       if (state.llm.defaultModel?.provider === 'cherryai') {
-        state.llm.defaultModel = qwenModel
+        state.llm.defaultModel = OLLAMA_PLACEHOLDER_MODEL
       }
       if (state.llm.quickModel?.provider === 'cherryai') {
-        state.llm.quickModel = qwenModel
+        state.llm.quickModel = OLLAMA_PLACEHOLDER_MODEL
       }
       if (state.llm.translateModel?.provider === 'cherryai') {
-        state.llm.translateModel = qwenModel
+        state.llm.translateModel = OLLAMA_PLACEHOLDER_MODEL
       }
       state.assistants.assistants.forEach((assistant) => {
         if (assistant.model?.provider === 'cherryai') {
-          assistant.model = qwenModel
+          assistant.model = OLLAMA_PLACEHOLDER_MODEL
         }
         if (assistant.defaultModel?.provider === 'cherryai') {
-          assistant.defaultModel = qwenModel
+          assistant.defaultModel = OLLAMA_PLACEHOLDER_MODEL
         }
       })
       logger.info('migrate 204 success')
@@ -3425,6 +3447,217 @@ const migrateConfig = {
       return state
     } catch (error) {
       logger.error('migrate 207 error', error as Error)
+      return state
+    }
+  },
+  /**
+   * j7 fork Provider slim-down — 將 system providers 軟刪到 _deprecatedProviders 備份欄位。
+   *
+   * 規則：
+   *  - isSystem === true 且 id 不在 KEEP_PROVIDER_ID_SET → 搬到 _deprecatedProviders
+   *  - 自訂 provider（isSystem === false）一律保留（即使 id 與被刪 system 撞名）
+   *  - defaultModel / quickModel / translateModel / topicNamingModel 若指向被刪 provider，
+   *    重設為 ollama placeholder；指向 'cherryai'（隱形 free trial 橋接）視為合法，不動。
+   *  - 清除 llm.settings.cherryIn OAuth tokens（OAuth flow 已不存在）。
+   *
+   * 失敗策略：任何例外都被 catch 並回 state，避免單一 user 的壞資料 block 全 app 啟動。
+   */
+  '208': (state: RootState) => {
+    try {
+      if (!state || !state.llm) {
+        logger.warn('migrate 208 skipped: state.llm is missing or null')
+        return state
+      }
+
+      const ollamaPlaceholder: Model = {
+        id: 'llama3',
+        name: 'Llama 3',
+        provider: 'ollama',
+        group: 'Llama'
+      }
+
+      const allProviders = Array.isArray(state.llm.providers) ? state.llm.providers : []
+      const keepProviders: Provider[] = []
+      const deprecatedProviders: Provider[] = []
+
+      for (const provider of allProviders) {
+        const id = String(provider?.id ?? '')
+        if (provider?.isSystem === true && !KEEP_PROVIDER_ID_SET.has(id)) {
+          deprecatedProviders.push(provider)
+        } else {
+          keepProviders.push(provider)
+        }
+      }
+
+      state.llm.providers = keepProviders
+      state.llm._deprecatedProviders = deprecatedProviders
+
+      // 重設 default models 若指向已刪 provider；cherryai 仍視為合法（free trial 橋接）
+      const keepProviderIdSet = new Set(keepProviders.map((p) => p.id))
+      const isDeadProvider = (model: { provider?: string } | null | undefined): boolean => {
+        if (!model || typeof model.provider !== 'string') return false
+        if (model.provider === 'cherryai') return false
+        return !keepProviderIdSet.has(model.provider)
+      }
+
+      if (isDeadProvider(state.llm.defaultModel)) {
+        state.llm.defaultModel = { ...ollamaPlaceholder }
+      }
+      if (isDeadProvider(state.llm.quickModel)) {
+        state.llm.quickModel = { ...ollamaPlaceholder }
+      }
+      if (isDeadProvider(state.llm.translateModel)) {
+        state.llm.translateModel = { ...ollamaPlaceholder }
+      }
+      if (isDeadProvider(state.llm.topicNamingModel)) {
+        state.llm.topicNamingModel = { ...ollamaPlaceholder }
+      }
+
+      // 清掉 cherryIn OAuth tokens（OAuth flow 已不存在）
+      if (state.llm.settings?.cherryIn) {
+        state.llm.settings.cherryIn = { accessToken: '', refreshToken: '' }
+      }
+
+      logger.info('migrate 208 success', {
+        keptCount: keepProviders.length,
+        deprecatedCount: deprecatedProviders.length
+      })
+      return state
+    } catch (error) {
+      logger.error('migrate 208 error', error as Error)
+      return state
+    }
+  },
+  /**
+   * j7 fork CherryAI 全面移除 — 清掉剩餘的 cherryai 指向
+   *
+   * 規則：
+   *  - defaultModel / quickModel / translateModel / topicNamingModel 若仍指向 'cherryai'
+   *    （migration 208 為保 free trial bridge 仍視為合法），改指 ollama placeholder
+   *  - assistants.defaultAssistant.model / .defaultModel 同上
+   *  - assistants.assistants[].model / .defaultModel 同上
+   *
+   * 失敗策略：任何例外都被 catch 並回 state，避免 block 全 app 啟動。
+   */
+  '209': (state: RootState) => {
+    try {
+      if (!state || !state.llm) {
+        logger.warn('migrate 209 skipped: state.llm is missing or null')
+        return state
+      }
+
+      const isCherryAiModel = (model: { provider?: string } | null | undefined): boolean => {
+        return !!model && typeof model.provider === 'string' && model.provider === 'cherryai'
+      }
+
+      let touchedCount = 0
+
+      if (isCherryAiModel(state.llm.defaultModel)) {
+        state.llm.defaultModel = { ...OLLAMA_PLACEHOLDER_MODEL }
+        touchedCount++
+      }
+      if (isCherryAiModel(state.llm.quickModel)) {
+        state.llm.quickModel = { ...OLLAMA_PLACEHOLDER_MODEL }
+        touchedCount++
+      }
+      if (isCherryAiModel(state.llm.translateModel)) {
+        state.llm.translateModel = { ...OLLAMA_PLACEHOLDER_MODEL }
+        touchedCount++
+      }
+      if (isCherryAiModel(state.llm.topicNamingModel)) {
+        state.llm.topicNamingModel = { ...OLLAMA_PLACEHOLDER_MODEL }
+        touchedCount++
+      }
+
+      if (state.assistants?.defaultAssistant) {
+        if (isCherryAiModel(state.assistants.defaultAssistant.model)) {
+          state.assistants.defaultAssistant.model = { ...OLLAMA_PLACEHOLDER_MODEL }
+          touchedCount++
+        }
+        if (isCherryAiModel(state.assistants.defaultAssistant.defaultModel)) {
+          state.assistants.defaultAssistant.defaultModel = { ...OLLAMA_PLACEHOLDER_MODEL }
+          touchedCount++
+        }
+      }
+
+      if (Array.isArray(state.assistants?.assistants)) {
+        state.assistants.assistants.forEach((assistant) => {
+          if (isCherryAiModel(assistant.model)) {
+            assistant.model = { ...OLLAMA_PLACEHOLDER_MODEL }
+            touchedCount++
+          }
+          if (isCherryAiModel(assistant.defaultModel)) {
+            assistant.defaultModel = { ...OLLAMA_PLACEHOLDER_MODEL }
+            touchedCount++
+          }
+        })
+      }
+
+      logger.info('migrate 209 success', { touchedCount })
+      return state
+    } catch (error) {
+      logger.error('migrate 209 error', error as Error)
+      return state
+    }
+  },
+  '210': (state: RootState) => {
+    try {
+      const removedIds = new Set(['zhipu', 'tavily', 'searxng', 'exa', 'exa-mcp', 'bocha', 'querit', 'local-baidu'])
+
+      if (state.websearch?.providers) {
+        state.websearch.providers = state.websearch.providers.filter((p) => !removedIds.has(p.id))
+      }
+
+      if (state.websearch?.defaultProvider && removedIds.has(state.websearch.defaultProvider)) {
+        state.websearch.defaultProvider = 'local-google'
+      }
+
+      if (state.websearch?.providerConfig) {
+        for (const id of removedIds) {
+          delete state.websearch.providerConfig[id]
+        }
+      }
+
+      logger.info('migrate 210 success: removed API providers and Baidu from web search')
+      return state
+    } catch (error) {
+      logger.error('migrate 210 error', error as Error)
+      return state
+    }
+  },
+  '211': (state: RootState) => {
+    try {
+      const removedIds = new Set(['mineru', 'open-mineru'])
+
+      if (state.preprocess?.providers) {
+        state.preprocess.providers = state.preprocess.providers.filter((p) => !removedIds.has(p.id))
+      }
+
+      if (state.preprocess?.defaultProvider && removedIds.has(state.preprocess.defaultProvider)) {
+        state.preprocess.defaultProvider = 'mistral'
+      }
+
+      logger.info('migrate 211 success: removed MinerU providers from preprocess')
+      return state
+    } catch (error) {
+      logger.error('migrate 211 error', error as Error)
+      return state
+    }
+  },
+  '212': (state: RootState) => {
+    try {
+      if (state.preprocess?.providers) {
+        state.preprocess.providers = state.preprocess.providers.filter((p) => (p.id as string) !== 'doc2x')
+      }
+
+      if (state.preprocess?.defaultProvider === 'doc2x') {
+        state.preprocess.defaultProvider = 'mistral'
+      }
+
+      logger.info('migrate 212 success: removed Doc2x from preprocess')
+      return state
+    } catch (error) {
+      logger.error('migrate 212 error', error as Error)
       return state
     }
   }

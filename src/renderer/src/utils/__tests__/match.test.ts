@@ -16,7 +16,7 @@ describe('match', () => {
 
   const sysProvider: SystemProvider = {
     ...provider,
-    id: 'dashscope',
+    id: 'anthropic',
     name: 'doesnt matter',
     isSystem: true
   } as const
@@ -77,8 +77,8 @@ describe('match', () => {
     })
 
     it('should match i18n name, id, and name for system provider', () => {
-      expect(matchKeywordsInProvider('dashscope', sysProvider)).toBe(true)
-      expect(matchKeywordsInProvider('Alibaba', sysProvider)).toBe(true)
+      expect(matchKeywordsInProvider('anthropic', sysProvider)).toBe(true)
+      expect(matchKeywordsInProvider('Anthropic', sysProvider)).toBe(true)
       // system provider 现在也可以通过 name 字段匹配
       expect(matchKeywordsInProvider('doesnt matter', sysProvider)).toBe(true)
     })
@@ -104,11 +104,11 @@ describe('match', () => {
     })
 
     it('should match model name and i18n provider name for system provider', () => {
-      expect(matchKeywordsInModel('gpt-4.1 dashscope', model, sysProvider)).toBe(true)
-      expect(matchKeywordsInModel('dashscope', model, sysProvider)).toBe(true)
+      expect(matchKeywordsInModel('gpt-4.1 anthropic', model, sysProvider)).toBe(true)
+      expect(matchKeywordsInModel('anthropic', model, sysProvider)).toBe(true)
       // system provider 现在也可以通过 name 字段检索
       expect(matchKeywordsInModel('doesnt matter', model, sysProvider)).toBe(true)
-      expect(matchKeywordsInModel('Alibaba', model, sysProvider)).toBe(true)
+      expect(matchKeywordsInModel('Anthropic', model, sysProvider)).toBe(true)
     })
 
     it('should match model by id when name is customized', () => {

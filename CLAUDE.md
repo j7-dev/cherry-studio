@@ -300,6 +300,28 @@ Several dependencies have patches in `patches/` — be careful when upgrading:
 
 ## Important Notes
 
+### j7 Fork: Provider Slim-down (2026-05)
+
+This `j7` branch deliberately reduces the system providers from 65 to 9
+to focus on a curated provider set:
+- Ollama (default), Anthropic, OpenAI, Gemini
+- GitHub Copilot, GitHub Models, Azure OpenAI, Grok, NVIDIA
+
+Strategy:
+- `SystemProviderIdSchema` enum **kept intact** (65 entries) to preserve
+  compile-time switch coverage in aiCore/utils/{reasoning,options,websearch}.ts
+- `SYSTEM_PROVIDERS_CONFIG`, `PROVIDER_URLS`, `PROVIDER_LOGO_MAP` reduced to 9
+- Migration 208 soft-deletes existing user data to `state.llm._deprecatedProviders`
+- CherryIN OAuth flow removed; onboarding simplified to "Select Provider" CTA
+- `packages/ai-sdk-provider/` kept on disk but unregistered from `coreExtensions`
+- `IpcChannel.CherryIN_*` enum entries kept as dead code (main handlers removed)
+- `VertexAIService.ts` kept (referenced by `OpenClawService` for Code Tools page)
+
+Rebase notes: when merging upstream changes touching provider config,
+use `git rerere` to handle SYSTEM_PROVIDERS_CONFIG conflicts; new providers
+from upstream are NOT auto-added — explicitly add to `KEEP_PROVIDER_IDS`
+(`src/renderer/src/config/keepProviders.ts`) if desired.
+
 ### V2 Refactoring in Progress
 
 The `main` branch is under code freeze. All development has moved to the `v2` branch.

@@ -62,6 +62,13 @@ export interface LlmState {
   translateModel: Model
   quickAssistantId: string
   settings: LlmSettings
+  /**
+   * @deprecated j7 fork provider slim-down (migration 208) 的軟刪備份欄位。
+   *
+   * 升級至 version 208 後，被剔除的 system providers 連同其 apiKey / 自訂 models 一起搬到這裡，
+   * UI 不渲染但資料可救回。新使用者此欄位為 undefined。
+   */
+  _deprecatedProviders?: Provider[]
 }
 
 export const initialState: LlmState = {
@@ -240,6 +247,12 @@ const llmSlice = createSlice({
     setAwsBedrockRegion: (state, action: PayloadAction<string>) => {
       state.settings.awsBedrock.region = action.payload
     },
+    /**
+     * @deprecated j7 fork: CherryIN OAuth removed. Reducer kept for type/IPC
+     * compatibility (existing dispatchers compile clean). No callers should
+     * dispatch this in slim-down builds; migration 208 also clears persisted
+     * cherryIn tokens.
+     */
     setCherryInTokens: (state, action: PayloadAction<{ accessToken: string; refreshToken?: string }>) => {
       if (!state.settings.cherryIn) {
         state.settings.cherryIn = {
@@ -254,6 +267,11 @@ const llmSlice = createSlice({
         state.settings.cherryIn.refreshToken = action.payload.refreshToken
       }
     },
+    /**
+     * @deprecated j7 fork: CherryIN OAuth removed. Reducer kept for type/IPC
+     * compatibility. Migration 208 zeroes persisted cherryIn tokens; this
+     * reducer is no longer dispatched in slim-down builds.
+     */
     clearCherryInTokens: (state) => {
       state.settings.cherryIn.accessToken = ''
       state.settings.cherryIn.refreshToken = ''

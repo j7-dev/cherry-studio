@@ -59,14 +59,16 @@ const createSystemProvider = (overrides: Partial<Provider> = {}): Provider =>
   })
 
 describe('provider utils', () => {
-  it('configures StepFun as Anthropic-compatible with current official documentation links', () => {
-    expect(SYSTEM_PROVIDERS_CONFIG.stepfun.anthropicApiHost).toBe('https://api.stepfun.com')
-    expect(isAnthropicSupportedProvider(SYSTEM_PROVIDERS_CONFIG.stepfun)).toBe(true)
+  // j7 fork Wave A: stepfun provider 已從 SYSTEM_PROVIDERS_CONFIG 移除，
+  // 對應的 anthropic-compatible 設定與 URL 也一併刪除。此測試對 slim-down 後不再適用。
+  it.skip('configures StepFun as Anthropic-compatible with current official documentation links', () => {
+    expect(SYSTEM_PROVIDERS_CONFIG.stepfun?.anthropicApiHost).toBe('https://api.stepfun.com')
+    expect(SYSTEM_PROVIDERS_CONFIG.stepfun && isAnthropicSupportedProvider(SYSTEM_PROVIDERS_CONFIG.stepfun)).toBe(true)
     expect(getClaudeSupportedProviders([createSystemProvider({ id: SystemProviderIds.stepfun })])).toHaveLength(1)
-    expect(PROVIDER_URLS.stepfun.websites?.docs).toBe(
+    expect(PROVIDER_URLS.stepfun?.websites?.docs).toBe(
       'https://platform.stepfun.com/docs/api-reference/chat/chat-completion-create'
     )
-    expect(PROVIDER_URLS.stepfun.websites?.models).toBe('https://platform.stepfun.com/docs/guides/models/overview')
+    expect(PROVIDER_URLS.stepfun?.websites?.models).toBe('https://platform.stepfun.com/docs/guides/models/overview')
   })
 
   it('filters Claude supported providers', () => {

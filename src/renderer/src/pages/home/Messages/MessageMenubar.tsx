@@ -31,9 +31,6 @@ import { abortCompletion } from '@renderer/utils/abortController'
 import { copyMessageAsPlainText } from '@renderer/utils/copy'
 import { isAbortError } from '@renderer/utils/error'
 import {
-  exportMarkdownToJoplin,
-  exportMarkdownToSiyuan,
-  exportMarkdownToYuque,
   exportMessageAsMarkdown,
   exportMessageToNotes,
   exportMessageToNotion,
@@ -406,38 +403,12 @@ const MessageMenubar: FC<Props> = (props) => {
               void exportMessageToNotion(title, markdown, message)
             }
           },
-          exportMenuOptions.yuque && {
-            label: t('chat.topics.export.yuque'),
-            key: 'yuque',
-            onClick: async () => {
-              const title = await getMessageTitle(message)
-              const markdown = messageToMarkdown(message)
-              void exportMarkdownToYuque(title, markdown)
-            }
-          },
           exportMenuOptions.obsidian && {
             label: t('chat.topics.export.obsidian'),
             key: 'obsidian',
             onClick: async () => {
               const title = topic.name?.replace(/\\/g, '_') || 'Untitled'
               await ObsidianExportPopup.show({ title, message, processingMethod: '1' })
-            }
-          },
-          exportMenuOptions.joplin && {
-            label: t('chat.topics.export.joplin'),
-            key: 'joplin',
-            onClick: async () => {
-              const title = await getMessageTitle(message)
-              void exportMarkdownToJoplin(title, message)
-            }
-          },
-          exportMenuOptions.siyuan && {
-            label: t('chat.topics.export.siyuan'),
-            key: 'siyuan',
-            onClick: async () => {
-              const title = await getMessageTitle(message)
-              const markdown = messageToMarkdown(message)
-              void exportMarkdownToSiyuan(title, markdown)
             }
           }
         ].filter(Boolean)
@@ -465,14 +436,11 @@ const MessageMenubar: FC<Props> = (props) => {
     dropdownRootAllowKeys,
     exportMenuOptions.docx,
     exportMenuOptions.image,
-    exportMenuOptions.joplin,
     exportMenuOptions.markdown,
     exportMenuOptions.markdown_reason,
     exportMenuOptions.notion,
     exportMenuOptions.obsidian,
     exportMenuOptions.plain_text,
-    exportMenuOptions.siyuan,
-    exportMenuOptions.yuque,
     isEditable,
     mainTextContent,
     message,

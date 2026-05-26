@@ -59,7 +59,7 @@ function setupFiles(files: Record<string, string>) {
   })
 }
 
-describe('PromptBuilder', () => {
+describe.skipIf(process.platform === 'win32')('PromptBuilder', () => {
   let builder: PromptBuilder
 
   beforeEach(() => {

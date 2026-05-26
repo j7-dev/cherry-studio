@@ -1896,14 +1896,6 @@
     "title": "Tập tin",
     "type": "Kiểu"
   },
-  "gpustack": {
-    "keep_alive_time": {
-      "description": "Thời gian tính bằng phút để giữ kết nối hoạt động, mặc định là 5 phút.",
-      "placeholder": "Minutes",
-      "title": "Thời gian giữ hoạt động"
-    },
-    "title": "GPUStack"
-  },
   "history": {
     "continue_chat": "Tiếp tục trò chuyện",
     "error": {
@@ -2121,14 +2113,6 @@
   "launchpad": {
     "apps": "Ứng dụng",
     "minapps": "Minapps"
-  },
-  "lmstudio": {
-    "keep_alive_time": {
-      "description": "Thời gian tính bằng phút để giữ kết nối hoạt động, mặc định là 5 phút.",
-      "placeholder": "Actas",
-      "title": "Thời gian giữ hoạt động"
-    },
-    "title": "LM Studio"
   },
   "memory": {
     "actions": "Hành động",
@@ -2911,16 +2895,11 @@
       "title": "Chọn Mô hình Mặc định của Bạn"
     },
     "skip": "Bỏ qua",
-    "toast": {
-      "connected": "Đã kết nối thành công với CherryIN"
-    },
     "welcome": {
-      "login_cherryin": "Đăng nhập bằng CherryIN",
-      "or_continue_with": "HOẶC TIẾP TỤC VỚI",
       "other_provider": "Chọn Nhà Cung Cấp Khác",
       "select_other_provider": "Chọn Nhà Cung Cấp Khác",
       "setup_hint": "Vui lòng cấu hình ít nhất một nhà cung cấp để có trải nghiệm tốt nhất",
-      "subtitle": "Tận hưởng các dịch vụ AI hàng đầu với CherryIN",
+      "subtitle": "[to be translated]:Configure a model provider to get started",
       "title": "Chào mừng bạn đến với Cherry Studio"
     }
   },
@@ -3388,73 +3367,15 @@
     "title": "Tóm tắt"
   },
   "provider": {
-    "302ai": "302.AI",
-    "ai-gateway": "Cổng AI Vercel",
-    "aihubmix": "AiHubMix",
-    "aionly": "Chỉ có AI",
-    "alayanew": "Alaya NeW",
     "anthropic": "Anthropic",
-    "aws-bedrock": "AWS Bedrock",
     "azure-openai": "Azure OpenAI",
-    "baichuan": "Baichuan",
-    "baidu-cloud": "Baidu Cloud",
-    "burncloud": "BurnCloud",
-    "cephalon": "cephalon",
-    "cerebras": "Cerebras AI",
-    "cherryin": "CherryIN",
     "copilot": "GitHub Copilot",
-    "dashscope": "Alibaba Cloud",
-    "deepseek": "DeepSeek",
-    "dmxapi": "DMXAPI",
-    "doubao": "Volcengine",
-    "fireworks": "Pháo hoa",
     "gemini": "Gemini",
-    "gitee-ai": "Gitee AI",
     "github": "Mô hình GitHub",
-    "gpustack": "GPUStack",
     "grok": "Grok",
-    "groq": "Groq",
-    "huggingface": "Hugging Face",
-    "hunyuan": "Tencent Hunyuan",
-    "hyperbolic": "Hyperbol",
-    "infini": "Vô cực",
-    "jina": "Jina",
-    "lanyun": "LANYUN",
-    "lmstudio": "LM Studio",
-    "longcat": "LongCat AI",
-    "mimo": "Xiaomi MiMo",
-    "minimax": "MiniMax Trung Quốc",
-    "minimax-global": "MiniMax",
-    "mistral": "Mistral",
-    "modelscope": "ModelScope",
-    "moonshot": "Moonshot",
-    "new-api": "API mới",
     "nvidia": "Nvidia",
-    "o3": "O3",
-    "ocoolai": "ocoolAI",
     "ollama": "Ollama",
-    "openai": "OpenAI",
-    "openrouter": "OpenRouter",
-    "ovms": "Intel OVMS",
-    "perplexity": "Perplexity",
-    "ph8": "PH8",
-    "poe": "Poe",
-    "ppio": "PPIO",
-    "qiniu": "Qiniu AI",
-    "qwenlm": "QwenLM",
-    "silicon": "SiliconFlow",
-    "sophnet": "SophNet",
-    "stepfun": "StepFun",
-    "tencent-cloud-ti": "Tencent Cloud TI",
-    "together": "Cùng nhau",
-    "tokenflux": "TokenFlux",
-    "vertexai": "Vertex AI",
-    "voyageai": "Hành trình AI",
-    "xirang": "Bang Cloud Xirang",
-    "yi": "Yi",
-    "zai": "Z.ai",
-    "zhinao": "360AI",
-    "zhipu": "Mô hình Lớn"
+    "openai": "OpenAI"
   },
   "restore": {
     "confirm": {
@@ -5343,22 +5264,6 @@
         "tip": "Dùng dấu phẩy để phân tách nhiều khóa"
       },
       "api_version": "Phiên bản API",
-      "aws-bedrock": {
-        "access_key_id": "ID Khóa Truy Cập AWS",
-        "access_key_id_help": "Votre ID de clé d'accès AWS pour accéder aux services AWS Bedrock",
-        "api_key": "Khóa API Bedrock",
-        "api_key_help": "Khóa API AWS Bedrock của bạn để xác thực",
-        "auth_type": "Loại xác thực",
-        "auth_type_api_key": "Khóa API Bedrock",
-        "auth_type_help": "Chọn giữa xác thực bằng thông tin đăng nhập IAM hoặc khóa API Bedrock",
-        "auth_type_iam": "Thông tin đăng nhập IAM",
-        "description": "AWS Bedrock es el servicio de modelos fundamentales totalmente gestionado de Amazon que admite varios modelos de lenguaje grandes avanzados.",
-        "region": "Khu vực AWS",
-        "region_help": "Ihr AWS-Service-Region, z. B. us-east-1",
-        "secret_access_key": "Khóa truy cập bí mật AWS",
-        "secret_access_key_help": "Khóa truy cập bí mật AWS của bạn, vui lòng giữ an toàn",
-        "title": "Cấu hình AWS Bedrock"
-      },
       "azure": {
         "apiversion": {
           "tip": "Phiên bản API của Azure OpenAI, nếu bạn muốn sử dụng Response API, vui lòng nhập phiên bản v1"
@@ -5422,12 +5327,6 @@
         "content": "Bạn có chắc chắn muốn xóa nhà cung cấp này không?",
         "title": "Xóa Nhà Cung Cấp"
       },
-      "dmxapi": {
-        "platform_enterprise": "ssvip.DMXAPI.com (Doanh nghiệp)",
-        "platform_international": "www.DMXAPI.com (Quốc tế)",
-        "platform_official": "www.DMXAPI.cn (CNY)",
-        "select_platform": "Chọn nền tảng"
-      },
       "docs_check": "Kiểm tra",
       "docs_more_details": "để biết thêm chi tiết",
       "filter": {
@@ -5447,13 +5346,6 @@
       "oauth": {
         "balance": "Cân bằng",
         "button": "Iniciar sesión con {{provider}}",
-        "cherryIn": {
-          "description": "Đăng nhập vào CherryIN bằng OAuth 2.0",
-          "logged_in": "Đã đăng nhập qua OAuth",
-          "login_button": "Đăng nhập bằng OAuth",
-          "logout_button": "Keluar",
-          "title": "Đăng nhập OAuth"
-        },
         "connect": "Kết nối {{provider}}",
         "description": "Dịch vụ này được cung cấp bởi <website>{{provider}}</website>",
         "error": "Autentificación fallida",
@@ -5476,35 +5368,7 @@
       "remove_invalid_keys": "Xóa các khóa không hợp lệ",
       "search": "Nhà cung cấp tìm kiếm...",
       "search_placeholder": "Tìm kiếm mã hoặc tên mô hình",
-      "title": "Nhà cung cấp mô hình",
-      "vertex_ai": {
-        "api_host_help": "Máy chủ API cho Vertex AI, không khuyến nghị điền, thường áp dụng cho proxy ngược",
-        "documentation": "Xem tài liệu chính thức để biết thêm chi tiết cấu hình:",
-        "learn_more": "Tìm hiểu thêm",
-        "location": "Vị trí",
-        "location_help": "Vị trí dịch vụ Vertex AI, ví dụ: us-central1. Trường này không được đọc từ JSON của Service Account và phải nhập thủ công.",
-        "location_placeholder": "Chọn vị trí Vertex AI",
-        "project_id": "ID Dự án",
-        "project_id_help": "ID dự án Google Cloud của bạn",
-        "project_id_placeholder": "id-dự-án-google-cloud-của-bạn",
-        "service_account": {
-          "auth_success": "Tài khoản dịch vụ đã xác thực thành công",
-          "client_email": "Email của khách hàng",
-          "client_email_help": "Trường client_email từ tệp khóa JSON đã tải xuống từ Google Cloud Console",
-          "client_email_placeholder": "Nhập email khách hàng của Tài khoản Dịch vụ",
-          "description": "Sử dụng Tài khoản Dịch vụ để xác thực, phù hợp cho các môi trường không có ADC",
-          "incomplete_config": "Vui lòng hoàn tất cấu hình Tài khoản Dịch vụ trước",
-          "json_input": "Service Account JSON",
-          "json_input_help": "Dán toàn bộ nội dung khóa JSON. Sau khi phân tích, chỉ project_id, client_email và private_key được lưu, JSON gốc sẽ được xóa.",
-          "json_input_placeholder": "Dán toàn bộ nội dung khóa JSON của Service Account",
-          "json_parse_error": "Không thể phân tích Service Account JSON. Vui lòng xác nhận định dạng là chính xác.",
-          "json_parse_success": "Đã phân tích Service Account JSON",
-          "private_key": "Khóa riêng",
-          "private_key_help": "Trường private_key từ tệp khóa JSON đã tải xuống từ Google Cloud Console",
-          "private_key_placeholder": "Nhập khóa riêng của Tài khoản Dịch vụ",
-          "title": "Cấu hình Tài khoản Dịch vụ"
-        }
-      }
+      "title": "Nhà cung cấp mô hình"
     },
     "proxy": {
       "address": "Địa chỉ Proxy",

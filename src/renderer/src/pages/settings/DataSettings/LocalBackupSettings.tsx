@@ -66,10 +66,10 @@ const LocalBackupSettings: React.FC = () => {
     dispatch(_setLocalBackupSyncInterval(value))
     if (value === 0) {
       dispatch(setLocalBackupAutoSync(false))
-      stopAutoSync('local')
+      stopAutoSync()
     } else {
       dispatch(setLocalBackupAutoSync(true))
-      startAutoSync(false, 'local')
+      startAutoSync(false)
     }
   }
 
@@ -120,7 +120,7 @@ const LocalBackupSettings: React.FC = () => {
       setResolvedLocalBackupDir(await window.api.resolvePath(value))
 
       dispatch(setLocalBackupAutoSync(true))
-      startAutoSync(true, 'local')
+      startAutoSync(true)
       return
     }
 
@@ -161,7 +161,7 @@ const LocalBackupSettings: React.FC = () => {
     setLocalBackupDir('')
     dispatch(_setLocalBackupDir(''))
     dispatch(setLocalBackupAutoSync(false))
-    stopAutoSync('local')
+    stopAutoSync()
   }
 
   const renderSyncStatus = () => {

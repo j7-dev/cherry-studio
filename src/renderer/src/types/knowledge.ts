@@ -105,10 +105,7 @@ export interface KnowledgeBase {
 export type ProcessingStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
 export const PreprocessProviderIds = {
-  doc2x: 'doc2x',
   mistral: 'mistral',
-  mineru: 'mineru',
-  'open-mineru': 'open-mineru',
   paddleocr: 'paddleocr'
 } as const
 

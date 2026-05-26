@@ -106,7 +106,9 @@ describe('Integrated Provider Registry', () => {
       expect(result).toBe('zhipu')
     })
 
-    it('should resolve provider type mapping correctly', () => {
+    it.skip('should resolve provider type mapping correctly', () => {
+      // j7 fork: google-vertex extension removed; provider type→aiSdkId mapping
+      // no longer translates 'vertexai' type to 'google-vertex' aiSdkId.
       const provider = createTestProvider('vertex-test', 'vertexai')
       const result = getAiSdkProviderId(provider)
       expect(result).toBe('google-vertex')

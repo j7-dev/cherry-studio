@@ -33,18 +33,8 @@ function getChannelSummary(channel: ChannelData): string {
   const parts: string[] = []
 
   switch (channel.type) {
-    case 'feishu': {
-      if (cfg.app_id) parts.push(truncateId(cfg.app_id as string))
-      const domain = cfg.domain as string
-      parts.push(domain === 'lark' ? 'Lark (International)' : 'Feishu (China)')
-      break
-    }
     case 'telegram':
       if (cfg.bot_token) parts.push(`Token: ${truncateId(cfg.bot_token as string)}`)
-      if (chatIds.length > 0) parts.push(`${chatIds.length} chat IDs`)
-      break
-    case 'qq':
-      if (cfg.app_id) parts.push(truncateId(cfg.app_id as string))
       if (chatIds.length > 0) parts.push(`${chatIds.length} chat IDs`)
       break
     case 'discord': {
@@ -59,8 +49,6 @@ function getChannelSummary(channel: ChannelData): string {
       if (slackChannelIds.length > 0) parts.push(`${slackChannelIds.length} channel IDs`)
       break
     }
-    case 'wechat':
-      break
   }
   return parts.join(' \u00b7 ')
 }
@@ -166,7 +154,7 @@ type EditModalProps = {
 
 const ChannelEditModal: FC<
   EditModalProps & { agentEntities?: Array<{ id: string; configuration?: AgentConfiguration }> }
-> = ({ open, channel, agents, onClose, onSave, onDelete, agentEntities }) => {
+> = ({ open, channel, agents, onClose, onSave, onDelete: _onDelete, agentEntities }) => {
   const { t } = useTranslation()
   const [name, setName] = useState('')
   const [agentId, setAgentId] = useState<string | null>(null)
@@ -243,9 +231,7 @@ const ChannelEditModal: FC<
               />
             )}
           </div>
-          {FormComponent && (
-            <FormComponent channel={channel} onConfigChange={handleUpdate} onRemove={() => onDelete(channel.id)} />
-          )}
+          {FormComponent && <FormComponent channel={channel} onConfigChange={handleUpdate} />}
         </div>
       )}
     </Modal>

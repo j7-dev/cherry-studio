@@ -3,64 +3,13 @@ import db from '@renderer/databases'
 import { upgradeToV7, upgradeToV8 } from '@renderer/databases/upgrades'
 import i18n from '@renderer/i18n'
 import store from '@renderer/store'
-import { setLocalBackupSyncState, setS3SyncState, setWebDAVSyncState } from '@renderer/store/backup'
-import type { S3Config, WebDavConfig } from '@renderer/types'
+import { setLocalBackupSyncState } from '@renderer/store/backup'
 import { uuid } from '@renderer/utils'
 import dayjs from 'dayjs'
 
 import { NotificationService } from './NotificationService'
 
 const logger = loggerService.withContext('BackupService')
-
-// 重试删除S3文件的辅助函数
-async function deleteS3FileWithRetry(fileName: string, s3Config: S3Config, maxRetries = 3) {
-  let lastError: Error | null = null
-
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      await window.api.backup.deleteS3File(fileName, s3Config)
-      logger.verbose(`Successfully deleted old backup file: ${fileName} (attempt ${attempt})`)
-      return true
-    } catch (error: any) {
-      lastError = error
-      logger.warn(`Delete attempt ${attempt}/${maxRetries} failed for ${fileName}:`, error.message)
-
-      // 如果不是最后一次尝试，等待一段时间再重试
-      if (attempt < maxRetries) {
-        const delay = attempt * 1000 + Math.random() * 1000 // 1-2秒的随机延迟
-        await new Promise((resolve) => setTimeout(resolve, delay))
-      }
-    }
-  }
-
-  logger.error(`Failed to delete old backup file after ${maxRetries} attempts: ${fileName}`, lastError)
-  return false
-}
-
-// 重试删除WebDAV文件的辅助函数
-async function deleteWebdavFileWithRetry(fileName: string, webdavConfig: WebDavConfig, maxRetries = 3) {
-  let lastError: Error | null = null
-
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      await window.api.backup.deleteWebdavFile(fileName, webdavConfig)
-      logger.verbose(`Successfully deleted old backup file: ${fileName} (attempt ${attempt})`)
-      return true
-    } catch (error: any) {
-      lastError = error
-      logger.warn(`Delete attempt ${attempt}/${maxRetries} failed for ${fileName}:`, error.message)
-
-      // 如果不是最后一次尝试，等待一段时间再重试
-      if (attempt < maxRetries) {
-        const delay = attempt * 1000 + Math.random() * 1000 // 1-2秒的随机延迟
-        await new Promise((resolve) => setTimeout(resolve, delay))
-      }
-    }
-  }
-
-  logger.error(`Failed to delete old backup file after ${maxRetries} attempts: ${fileName}`, lastError)
-  return false
-}
 
 export async function backup(skipBackupFile: boolean) {
   const filename = `cherry-studio.${dayjs().format('YYYYMMDDHHmm')}.zip`
@@ -169,490 +118,53 @@ export async function reset() {
   })
 }
 
-// 备份到 webdav
-/**
- * @param showMessage
- * @param customFileName
- * @param autoBackupProcess
- * if call in auto backup process, not show any message, any error will be thrown
- */
-export async function backupToWebdav({
-  showMessage = false,
-  customFileName = '',
-  autoBackupProcess = false
-}: {
-  showMessage?: boolean
-  customFileName?: string
-  autoBackupProcess?: boolean
-} = {}) {
-  const notificationService = NotificationService.getInstance()
-  if (isManualBackupRunning) {
-    logger.verbose('Manual backup already in progress')
-    return
-  }
-  // force set showMessage to false when auto backup process
-  if (autoBackupProcess) {
-    showMessage = false
-  }
-
-  isManualBackupRunning = true
-
-  store.dispatch(setWebDAVSyncState({ syncing: true, lastSyncError: null }))
-
-  const {
-    webdavHost,
-    webdavUser,
-    webdavPass,
-    webdavPath,
-    webdavMaxBackups,
-    webdavSkipBackupFile,
-    webdavDisableStream
-  } = store.getState().settings
-  let deviceType = 'unknown'
-  let hostname = 'unknown'
-  try {
-    deviceType = (await window.api.system.getDeviceType()) || 'unknown'
-    hostname = (await window.api.system.getHostname()) || 'unknown'
-  } catch (error) {
-    logger.error('Failed to get device type or hostname:', error as Error)
-  }
-  const timestamp = dayjs().format('YYYYMMDDHHmmss')
-  const backupFileName = customFileName || `cherry-studio.${timestamp}.${hostname}.${deviceType}.zip`
-  const finalFileName = backupFileName.endsWith('.zip') ? backupFileName : `${backupFileName}.zip`
-
-  // 上传文件 - Use direct backup method (copy IndexedDB/LocalStorage directories)
-  try {
-    const success = await window.api.backup.backupToWebdav({
-      webdavHost,
-      webdavUser,
-      webdavPass,
-      webdavPath,
-      fileName: finalFileName,
-      skipBackupFile: webdavSkipBackupFile,
-      disableStream: webdavDisableStream
-    })
-    if (success) {
-      store.dispatch(
-        setWebDAVSyncState({
-          lastSyncError: null
-        })
-      )
-      void notificationService.send({
-        id: uuid(),
-        type: 'success',
-        title: i18n.t('common.success'),
-        message: i18n.t('message.backup.success'),
-        silent: false,
-        timestamp: Date.now(),
-        source: 'backup',
-        channel: 'system'
-      })
-      showMessage && window.toast.success(i18n.t('message.backup.success'))
-
-      // 清理旧备份文件
-      if (webdavMaxBackups > 0) {
-        try {
-          // 获取所有备份文件
-          const files = await window.api.backup.listWebdavFiles({
-            webdavHost,
-            webdavUser,
-            webdavPass,
-            webdavPath
-          })
-
-          // 筛选当前设备的备份文件
-          const currentDeviceFiles = files.filter((file) => {
-            // 检查文件名是否包含当前设备的标识信息
-            return file.fileName.includes(deviceType) && file.fileName.includes(hostname)
-          })
-
-          // 如果当前设备的备份文件数量超过最大保留数量，删除最旧的文件
-          if (currentDeviceFiles.length > webdavMaxBackups) {
-            // 文件已按修改时间降序排序，所以最旧的文件在末尾
-            const filesToDelete = currentDeviceFiles.slice(webdavMaxBackups)
-
-            logger.verbose(`Cleaning up ${filesToDelete.length} old backup files`)
-
-            // 串行删除文件，避免并发请求导致的问题
-            for (let i = 0; i < filesToDelete.length; i++) {
-              const file = filesToDelete[i]
-              await deleteWebdavFileWithRetry(file.fileName, {
-                webdavHost,
-                webdavUser,
-                webdavPass,
-                webdavPath
-              })
-
-              // 在删除操作之间添加短暂延迟，避免请求过于频繁
-              if (i < filesToDelete.length - 1) {
-                await new Promise((resolve) => setTimeout(resolve, 500))
-              }
-            }
-          }
-        } catch (error) {
-          logger.error('Failed to clean up old backup files:', error as Error)
-        }
-      }
-    } else {
-      // if auto backup process, throw error
-      if (autoBackupProcess) {
-        throw new Error(i18n.t('message.backup.failed'))
-      }
-
-      store.dispatch(setWebDAVSyncState({ lastSyncError: 'Backup failed' }))
-      showMessage && window.toast.error(i18n.t('message.backup.failed'))
-    }
-  } catch (error: any) {
-    // if auto backup process, throw error
-    if (autoBackupProcess) {
-      throw error
-    }
-    void notificationService.send({
-      id: uuid(),
-      type: 'error',
-      title: i18n.t('message.backup.failed'),
-      message: error.message,
-      silent: false,
-      timestamp: Date.now(),
-      source: 'backup',
-      channel: 'system'
-    })
-    store.dispatch(setWebDAVSyncState({ lastSyncError: error.message }))
-    showMessage && window.toast.error(i18n.t('message.backup.failed'))
-    logger.error('[Backup] backupToWebdav: Error uploading file to WebDAV:', error)
-    throw error
-  } finally {
-    if (!autoBackupProcess) {
-      store.dispatch(
-        setWebDAVSyncState({
-          lastSyncTime: Date.now(),
-          syncing: false
-        })
-      )
-    }
-    isManualBackupRunning = false
-  }
-}
-
-// 从 webdav 恢复
-export async function restoreFromWebdav(fileName?: string) {
-  const { webdavHost, webdavUser, webdavPass, webdavPath } = store.getState().settings
-  let data = ''
-
-  try {
-    data = await window.api.backup.restoreFromWebdav({ webdavHost, webdavUser, webdavPass, webdavPath, fileName })
-  } catch (error: any) {
-    logger.error('[Backup] restoreFromWebdav: Error downloading file from WebDAV:', error)
-    window.modal.error({
-      title: i18n.t('message.restore.failed'),
-      content: error.message
-    })
-    return
-  }
-
-  // Direct backup format (version 6+) returns undefined - app needs to relaunch
-  if (!data) {
-    logger.info('[WebDAVBackup] Direct backup restored, app will restart')
-    return
-  }
-
-  // Legacy backup format (version <= 5) returns JSON string
-  try {
-    await handleData(JSON.parse(data))
-  } catch (error) {
-    logger.error('[Backup] Error downloading file from WebDAV:', error as Error)
-    window.toast.error(i18n.t('error.backup.file_format'))
-  }
-}
-
-export async function backupToS3({
-  showMessage = false,
-  customFileName = '',
-  autoBackupProcess = false
-}: {
-  showMessage?: boolean
-  customFileName?: string
-  autoBackupProcess?: boolean
-} = {}) {
-  const notificationService = NotificationService.getInstance()
-  if (isManualBackupRunning) {
-    logger.verbose('Manual backup already in progress')
-    return
-  }
-
-  if (autoBackupProcess) {
-    showMessage = false
-  }
-
-  isManualBackupRunning = true
-
-  store.dispatch(setS3SyncState({ syncing: true, lastSyncError: null }))
-
-  const s3Config = store.getState().settings.s3
-  let deviceType = 'unknown'
-  let hostname = 'unknown'
-  try {
-    deviceType = (await window.api.system.getDeviceType()) || 'unknown'
-    hostname = (await window.api.system.getHostname()) || 'unknown'
-  } catch (error) {
-    logger.error('Failed to get device type or hostname:', error as Error)
-  }
-  const timestamp = dayjs().format('YYYYMMDDHHmmss')
-  const backupFileName = customFileName || `cherry-studio.${timestamp}.${hostname}.${deviceType}.zip`
-  const finalFileName = backupFileName.endsWith('.zip') ? backupFileName : `${backupFileName}.zip`
-
-  try {
-    // Use direct backup method (copy IndexedDB/LocalStorage directories)
-    const success = await window.api.backup.backupToS3({
-      ...s3Config,
-      fileName: finalFileName
-    })
-
-    if (success) {
-      store.dispatch(
-        setS3SyncState({
-          lastSyncError: null,
-          syncing: false,
-          lastSyncTime: Date.now()
-        })
-      )
-      void notificationService.send({
-        id: uuid(),
-        type: 'success',
-        title: i18n.t('common.success'),
-        message: i18n.t('message.backup.success'),
-        silent: false,
-        timestamp: Date.now(),
-        source: 'backup',
-        channel: 'system'
-      })
-      showMessage && window.toast.success(i18n.t('message.backup.success'))
-
-      // 清理旧备份文件
-      if (s3Config.maxBackups > 0) {
-        try {
-          // 获取所有备份文件
-          const files = await window.api.backup.listS3Files(s3Config)
-
-          // 筛选当前设备的备份文件
-          const currentDeviceFiles = files.filter((file) => {
-            return file.fileName.includes(deviceType) && file.fileName.includes(hostname)
-          })
-
-          // 如果当前设备的备份文件数量超过最大保留数量，删除最旧的文件
-          if (currentDeviceFiles.length > s3Config.maxBackups) {
-            const filesToDelete = currentDeviceFiles.slice(s3Config.maxBackups)
-
-            logger.verbose(`Cleaning up ${filesToDelete.length} old backup files`)
-
-            for (let i = 0; i < filesToDelete.length; i++) {
-              const file = filesToDelete[i]
-              await deleteS3FileWithRetry(file.fileName, s3Config)
-
-              if (i < filesToDelete.length - 1) {
-                await new Promise((resolve) => setTimeout(resolve, 500))
-              }
-            }
-          }
-        } catch (error) {
-          logger.error('Failed to clean up old backup files:', error as Error)
-        }
-      }
-    } else {
-      if (autoBackupProcess) {
-        throw new Error(i18n.t('message.backup.failed'))
-      }
-
-      store.dispatch(setS3SyncState({ lastSyncError: 'Backup failed' }))
-      showMessage && window.toast.error(i18n.t('message.backup.failed'))
-    }
-  } catch (error: any) {
-    if (autoBackupProcess) {
-      throw error
-    }
-    void notificationService.send({
-      id: uuid(),
-      type: 'error',
-      title: i18n.t('message.backup.failed'),
-      message: error.message,
-      silent: false,
-      timestamp: Date.now(),
-      source: 'backup',
-      channel: 'system'
-    })
-    store.dispatch(setS3SyncState({ lastSyncError: error.message }))
-    logger.error('backupToS3: Error uploading file to S3:', error)
-    showMessage && window.toast.error(i18n.t('message.backup.failed'))
-    throw error
-  } finally {
-    if (!autoBackupProcess) {
-      store.dispatch(
-        setS3SyncState({
-          lastSyncTime: Date.now(),
-          syncing: false
-        })
-      )
-    }
-    isManualBackupRunning = false
-  }
-}
-
-// 从 S3 恢复
-export async function restoreFromS3(fileName?: string) {
-  const s3Config = store.getState().settings.s3
-
-  if (!fileName) {
-    const files = await window.api.backup.listS3Files(s3Config)
-    if (files.length > 0) {
-      fileName = files[0].fileName
-    }
-  }
-
-  if (fileName) {
-    const restoreData = await window.api.backup.restoreFromS3({
-      ...s3Config,
-      fileName
-    })
-
-    // Direct backup format (version 6+) returns undefined - app needs to relaunch
-    if (!restoreData) {
-      logger.info('[S3Backup] Direct backup restored, app will restart')
-      return
-    }
-
-    // Legacy backup format (version <= 5) returns JSON string
-    const data = JSON.parse(restoreData)
-    await handleData(data)
-  }
-}
-
 let isManualBackupRunning = false
-
-// 为每种备份类型维护独立的状态
-let webdavAutoSyncStarted = false
-let webdavSyncTimeout: NodeJS.Timeout | null = null
-let isWebdavAutoBackupRunning = false
-
-let s3AutoSyncStarted = false
-let s3SyncTimeout: NodeJS.Timeout | null = null
-let isS3AutoBackupRunning = false
 
 let localAutoSyncStarted = false
 let localSyncTimeout: NodeJS.Timeout | null = null
 let isLocalAutoBackupRunning = false
 
-type BackupType = 'webdav' | 's3' | 'local'
+export function startAutoSync(immediate = false) {
+  const settings = store.getState().settings
+  const { localBackupAutoSync, localBackupDir } = settings
 
-export function startAutoSync(immediate = false, type?: BackupType) {
-  // 如果没有指定类型，启动所有配置的自动同步
-  if (!type) {
-    const settings = store.getState().settings
-    const { webdavAutoSync, webdavHost, localBackupAutoSync, localBackupDir } = settings
-    const s3Settings = settings.s3
+  if (localBackupAutoSync && localBackupDir) {
+    startLocalAutoSync(immediate)
+  }
+}
 
-    if (webdavAutoSync && webdavHost) {
-      startAutoSync(immediate, 'webdav')
-    }
-    if (s3Settings?.autoSync && s3Settings?.endpoint) {
-      startAutoSync(immediate, 's3')
-    }
-    if (localBackupAutoSync && localBackupDir) {
-      startAutoSync(immediate, 'local')
-    }
+function startLocalAutoSync(immediate = false) {
+  if (localAutoSyncStarted) {
     return
   }
 
-  // 根据类型启动特定的自动同步
-  if (type === 'webdav') {
-    if (webdavAutoSyncStarted) {
-      return
-    }
+  const settings = store.getState().settings
+  const { localBackupAutoSync, localBackupDir } = settings
 
-    const settings = store.getState().settings
-    const { webdavAutoSync, webdavHost } = settings
-
-    if (!webdavAutoSync || !webdavHost) {
-      logger.info('[WebdavAutoSync] Invalid sync settings, auto sync disabled')
-      return
-    }
-
-    webdavAutoSyncStarted = true
-    stopAutoSync('webdav')
-    scheduleNextBackup(immediate ? 'immediate' : 'fromLastSyncTime', 'webdav')
-  } else if (type === 's3') {
-    if (s3AutoSyncStarted) {
-      return
-    }
-
-    const settings = store.getState().settings
-    const s3Settings = settings.s3
-
-    if (!s3Settings?.autoSync || !s3Settings?.endpoint) {
-      logger.verbose('Invalid sync settings, auto sync disabled')
-      return
-    }
-
-    s3AutoSyncStarted = true
-    stopAutoSync('s3')
-    scheduleNextBackup(immediate ? 'immediate' : 'fromLastSyncTime', 's3')
-  } else if (type === 'local') {
-    if (localAutoSyncStarted) {
-      return
-    }
-
-    const settings = store.getState().settings
-    const { localBackupAutoSync, localBackupDir } = settings
-
-    if (!localBackupAutoSync || !localBackupDir) {
-      logger.verbose('Invalid sync settings, auto sync disabled')
-      return
-    }
-
-    localAutoSyncStarted = true
-    stopAutoSync('local')
-    scheduleNextBackup(immediate ? 'immediate' : 'fromLastSyncTime', 'local')
+  if (!localBackupAutoSync || !localBackupDir) {
+    logger.verbose('Invalid sync settings, auto sync disabled')
+    return
   }
 
-  function scheduleNextBackup(scheduleType: 'immediate' | 'fromLastSyncTime' | 'fromNow', backupType: BackupType) {
-    let syncInterval: number
-    let lastSyncTime: number | undefined
-    let logPrefix: string
+  localAutoSyncStarted = true
+  stopAutoSync()
+  scheduleNextBackup(immediate ? 'immediate' : 'fromLastSyncTime')
 
-    // 根据备份类型获取相应的配置和状态
-    const settings = store.getState().settings
-    const backup = store.getState().backup
-
-    if (backupType === 'webdav') {
-      if (webdavSyncTimeout) {
-        clearTimeout(webdavSyncTimeout)
-        webdavSyncTimeout = null
-      }
-      syncInterval = settings.webdavSyncInterval
-      lastSyncTime = backup.webdavSync?.lastSyncTime || undefined
-      logPrefix = '[WebdavAutoSync]'
-    } else if (backupType === 's3') {
-      if (s3SyncTimeout) {
-        clearTimeout(s3SyncTimeout)
-        s3SyncTimeout = null
-      }
-      syncInterval = settings.s3?.syncInterval || 0
-      lastSyncTime = backup.s3Sync?.lastSyncTime || undefined
-      logPrefix = '[S3AutoSync]'
-    } else if (backupType === 'local') {
-      if (localSyncTimeout) {
-        clearTimeout(localSyncTimeout)
-        localSyncTimeout = null
-      }
-      syncInterval = settings.localBackupSyncInterval
-      lastSyncTime = backup.localBackupSync?.lastSyncTime || undefined
-      logPrefix = '[LocalAutoSync]'
-    } else {
-      return
+  function scheduleNextBackup(scheduleType: 'immediate' | 'fromLastSyncTime' | 'fromNow') {
+    if (localSyncTimeout) {
+      clearTimeout(localSyncTimeout)
+      localSyncTimeout = null
     }
+
+    const currentSettings = store.getState().settings
+    const backup = store.getState().backup
+    const syncInterval = currentSettings.localBackupSyncInterval
+    const lastSyncTime = backup.localBackupSync?.lastSyncTime || undefined
+    const logPrefix = '[LocalAutoSync]'
 
     if (!syncInterval || syncInterval <= 0) {
       logger.verbose(`${logPrefix} Invalid sync interval, auto sync disabled`)
-      stopAutoSync(backupType)
+      stopAutoSync()
       return
     }
 
@@ -668,16 +180,7 @@ export function startAutoSync(immediate = false, type?: BackupType) {
         break
     }
 
-    const timeout = setTimeout(() => performAutoBackup(backupType), timeUntilNextSync)
-
-    // 保存对应类型的 timeout
-    if (backupType === 'webdav') {
-      webdavSyncTimeout = timeout
-    } else if (backupType === 's3') {
-      s3SyncTimeout = timeout
-    } else if (backupType === 'local') {
-      localSyncTimeout = timeout
-    }
+    localSyncTimeout = setTimeout(() => performAutoBackup(), timeUntilNextSync)
 
     logger.verbose(
       `${logPrefix} Next sync scheduled in ${Math.floor(timeUntilNextSync / 1000 / 60)} minutes ${Math.floor(
@@ -686,26 +189,12 @@ export function startAutoSync(immediate = false, type?: BackupType) {
     )
   }
 
-  async function performAutoBackup(backupType: BackupType) {
-    let isRunning: boolean
-    let logPrefix: string
+  async function performAutoBackup() {
+    const logPrefix = '[LocalAutoSync]'
 
-    if (backupType === 'webdav') {
-      isRunning = isWebdavAutoBackupRunning
-      logPrefix = '[WebdavAutoSync]'
-    } else if (backupType === 's3') {
-      isRunning = isS3AutoBackupRunning
-      logPrefix = '[S3AutoSync]'
-    } else if (backupType === 'local') {
-      isRunning = isLocalAutoBackupRunning
-      logPrefix = '[LocalAutoSync]'
-    } else {
-      return
-    }
-
-    if (isRunning || isManualBackupRunning) {
+    if (isLocalAutoBackupRunning || isManualBackupRunning) {
       logger.verbose(`${logPrefix} Backup already in progress, rescheduling`)
-      scheduleNextBackup('fromNow', backupType)
+      scheduleNextBackup('fromNow')
       return
     }
 
@@ -715,18 +204,11 @@ export function startAutoSync(immediate = false, type?: BackupType) {
 
     if (anyTopicLoading) {
       logger.info(`${logPrefix} Streaming in progress, deferring backup`)
-      scheduleNextBackup('fromNow', backupType)
+      scheduleNextBackup('fromNow')
       return
     }
 
-    // 设置运行状态
-    if (backupType === 'webdav') {
-      isWebdavAutoBackupRunning = true
-    } else if (backupType === 's3') {
-      isS3AutoBackupRunning = true
-    } else if (backupType === 'local') {
-      isLocalAutoBackupRunning = true
-    }
+    isLocalAutoBackupRunning = true
 
     const maxRetries = 4
     let retryCount = 0
@@ -735,109 +217,45 @@ export function startAutoSync(immediate = false, type?: BackupType) {
       try {
         logger.verbose(`${logPrefix} Starting auto backup... (attempt ${retryCount + 1}/${maxRetries})`)
 
-        if (backupType === 'webdav') {
-          await backupToWebdav({ autoBackupProcess: true })
-          store.dispatch(
-            setWebDAVSyncState({
-              lastSyncError: null,
-              lastSyncTime: Date.now(),
-              syncing: false
-            })
-          )
-        } else if (backupType === 's3') {
-          await backupToS3({ autoBackupProcess: true })
-          store.dispatch(
-            setS3SyncState({
-              lastSyncError: null,
-              lastSyncTime: Date.now(),
-              syncing: false
-            })
-          )
-        } else if (backupType === 'local') {
-          await backupToLocal({ autoBackupProcess: true })
-          store.dispatch(
-            setLocalBackupSyncState({
-              lastSyncError: null,
-              lastSyncTime: Date.now(),
-              syncing: false
-            })
-          )
-        }
+        await backupToLocal({ autoBackupProcess: true })
+        store.dispatch(
+          setLocalBackupSyncState({
+            lastSyncError: null,
+            lastSyncTime: Date.now(),
+            syncing: false
+          })
+        )
 
-        // 重置运行状态
-        if (backupType === 'webdav') {
-          isWebdavAutoBackupRunning = false
-        } else if (backupType === 's3') {
-          isS3AutoBackupRunning = false
-        } else if (backupType === 'local') {
-          isLocalAutoBackupRunning = false
-        }
-
-        scheduleNextBackup('fromNow', backupType)
+        isLocalAutoBackupRunning = false
+        scheduleNextBackup('fromNow')
         break
-      } catch (error: any) {
+      } catch (error: unknown) {
         retryCount++
         if (retryCount === maxRetries) {
-          logger.error(`${logPrefix} Auto backup failed after all retries:`, error)
+          logger.error(`${logPrefix} Auto backup failed after all retries:`, error as Error)
 
-          if (backupType === 'webdav') {
-            store.dispatch(
-              setWebDAVSyncState({
-                lastSyncError: 'Auto backup failed',
-                lastSyncTime: Date.now(),
-                syncing: false
-              })
-            )
-          } else if (backupType === 's3') {
-            store.dispatch(
-              setS3SyncState({
-                lastSyncError: 'Auto backup failed',
-                lastSyncTime: Date.now(),
-                syncing: false
-              })
-            )
-          } else if (backupType === 'local') {
-            store.dispatch(
-              setLocalBackupSyncState({
-                lastSyncError: 'Auto backup failed',
-                lastSyncTime: Date.now(),
-                syncing: false
-              })
-            )
-          }
+          store.dispatch(
+            setLocalBackupSyncState({
+              lastSyncError: 'Auto backup failed',
+              lastSyncTime: Date.now(),
+              syncing: false
+            })
+          )
 
           await window.modal.error({
             title: i18n.t('message.backup.failed'),
-            content: `${logPrefix} ${new Date().toLocaleString()} ` + error.message
+            content: `${logPrefix} ${new Date().toLocaleString()} ` + (error instanceof Error ? error.message : '')
           })
 
-          scheduleNextBackup('fromNow', backupType)
-
-          // 重置运行状态
-          if (backupType === 'webdav') {
-            isWebdavAutoBackupRunning = false
-          } else if (backupType === 's3') {
-            isS3AutoBackupRunning = false
-          } else if (backupType === 'local') {
-            isLocalAutoBackupRunning = false
-          }
+          scheduleNextBackup('fromNow')
+          isLocalAutoBackupRunning = false
         } else {
           const backoffDelay = Math.pow(2, retryCount - 1) * 10000 - 3000
           logger.warn(`${logPrefix} Failed, retry ${retryCount}/${maxRetries} after ${backoffDelay / 1000}s`)
 
           await new Promise((resolve) => setTimeout(resolve, backoffDelay))
 
-          // 检查是否被用户停止
-          let currentRunning: boolean
-          if (backupType === 'webdav') {
-            currentRunning = isWebdavAutoBackupRunning
-          } else if (backupType === 's3') {
-            currentRunning = isS3AutoBackupRunning
-          } else {
-            currentRunning = isLocalAutoBackupRunning
-          }
-
-          if (!currentRunning) {
+          if (!isLocalAutoBackupRunning) {
             logger.info(`${logPrefix} retry cancelled by user, exit`)
             break
           }
@@ -847,40 +265,14 @@ export function startAutoSync(immediate = false, type?: BackupType) {
   }
 }
 
-export function stopAutoSync(type?: BackupType) {
-  // 如果没有指定类型，停止所有自动同步
-  if (!type) {
-    stopAutoSync('webdav')
-    stopAutoSync('s3')
-    stopAutoSync('local')
-    return
+export function stopAutoSync() {
+  if (localSyncTimeout) {
+    logger.info('[LocalAutoSync] Stopping auto sync')
+    clearTimeout(localSyncTimeout)
+    localSyncTimeout = null
   }
-
-  if (type === 'webdav') {
-    if (webdavSyncTimeout) {
-      logger.info('[WebdavAutoSync] Stopping auto sync')
-      clearTimeout(webdavSyncTimeout)
-      webdavSyncTimeout = null
-    }
-    isWebdavAutoBackupRunning = false
-    webdavAutoSyncStarted = false
-  } else if (type === 's3') {
-    if (s3SyncTimeout) {
-      logger.info('[S3AutoSync] Stopping auto sync')
-      clearTimeout(s3SyncTimeout)
-      s3SyncTimeout = null
-    }
-    isS3AutoBackupRunning = false
-    s3AutoSyncStarted = false
-  } else if (type === 'local') {
-    if (localSyncTimeout) {
-      logger.info('[LocalAutoSync] Stopping auto sync')
-      clearTimeout(localSyncTimeout)
-      localSyncTimeout = null
-    }
-    isLocalAutoBackupRunning = false
-    localAutoSyncStarted = false
-  }
+  isLocalAutoBackupRunning = false
+  localAutoSyncStarted = false
 }
 
 export async function getBackupData() {

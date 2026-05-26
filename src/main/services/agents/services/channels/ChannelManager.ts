@@ -26,11 +26,8 @@ export function registerAdapterFactory(type: string, factory: AdapterFactory): v
  */
 const adapterImportMap: Record<string, () => Promise<unknown>> = {
   discord: () => import('./adapters/discord/DiscordAdapter'),
-  feishu: () => import('./adapters/feishu/FeishuAdapter'),
-  qq: () => import('./adapters/qq/QQAdapter'),
   slack: () => import('./adapters/slack/SlackAdapter'),
-  telegram: () => import('./adapters/telegram/TelegramAdapter'),
-  wechat: () => import('./adapters/wechat/WeChatAdapter')
+  telegram: () => import('./adapters/telegram/TelegramAdapter')
 }
 
 /** Ensure the adapter factory for the given type is loaded (idempotent). */
@@ -232,7 +229,7 @@ class ChannelManager {
 
     const config = channel.config as ChannelConfig & Record<string, unknown>
     await channelService.updateChannel(channelId, {
-      config: { ...config, app_id: creds.appId, app_secret: creds.appSecret } as ChannelConfig
+      config: { ...config, app_id: creds.appId, app_secret: creds.appSecret } as unknown as ChannelConfig
     })
 
     logger.info('Saved QR registration credentials, reconnecting', { agentId, channelId })
