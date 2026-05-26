@@ -6,7 +6,6 @@ import { isImageFileMetadata } from '.'
 export const BuiltinOcrProviderIds = {
   tesseract: 'tesseract',
   system: 'system',
-  paddleocr: 'paddleocr',
   ovocr: 'ovocr'
 } as const
 
@@ -77,7 +76,7 @@ export type OcrProviderBaseConfig = {
   enabled?: boolean
 }
 
-export type OcrProviderConfig = OcrApiProviderConfig | OcrTesseractConfig | OcrSystemConfig | OcrPpocrConfig
+export type OcrProviderConfig = OcrApiProviderConfig | OcrTesseractConfig | OcrSystemConfig
 
 export type OcrProvider = {
   id: string
@@ -172,23 +171,6 @@ export type OcrSystemProvider = {
 
 export const isOcrSystemProvider = (p: OcrProvider): p is OcrSystemProvider => {
   return p.id === BuiltinOcrProviderIds.system
-}
-
-// PaddleOCR Types
-export type OcrPpocrConfig = OcrProviderBaseConfig & {
-  apiUrl?: string
-  accessToken?: string
-}
-
-export type OcrPpocrProvider = {
-  id: 'paddleocr'
-  config: OcrPpocrConfig
-} & ImageOcrProvider &
-  // PdfOcrProvider &
-  BuiltinOcrProvider
-
-export const isOcrPpocrProvider = (p: OcrProvider): p is OcrPpocrProvider => {
-  return p.id === BuiltinOcrProviderIds.paddleocr
 }
 
 // OV OCR Types

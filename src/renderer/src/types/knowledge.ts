@@ -105,8 +105,7 @@ export interface KnowledgeBase {
 export type ProcessingStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
 export const PreprocessProviderIds = {
-  mistral: 'mistral',
-  paddleocr: 'paddleocr'
+  mistral: 'mistral'
 } as const
 
 export type PreprocessProviderId = keyof typeof PreprocessProviderIds

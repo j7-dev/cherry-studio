@@ -65,8 +65,7 @@ const loadCustomMiniApp = async (): Promise<MinAppType[]> => {
       ...app,
       type: 'Custom',
       logo: app.logo && app.logo !== '' ? app.logo : ApplicationLogo,
-      addTime: app.addTime || now,
-      supportedRegions: ['CN', 'Global'] // Custom mini apps should always be visible for all regions
+      addTime: app.addTime || now
     }))
   } catch (error) {
     logger.error('Failed to load custom mini apps:', error as Error)
@@ -81,44 +80,38 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     name: 'ChatGPT',
     url: 'https://chatgpt.com/',
     logo: OpenAiProviderLogo,
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'gemini',
     name: 'Gemini',
     url: 'https://gemini.google.com/',
     logo: GeminiAppLogo,
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'silicon',
     name: 'SiliconFlow',
     url: 'https://cloud.siliconflow.cn/playground/chat',
-    logo: SiliconFlowProviderLogo,
-    supportedRegions: ['CN', 'Global']
+    logo: SiliconFlowProviderLogo
   },
   {
     id: 'deepseek',
     name: 'DeepSeek',
     url: 'https://chat.deepseek.com/',
-    logo: DeepSeekProviderLogo,
-    supportedRegions: ['CN', 'Global']
+    logo: DeepSeekProviderLogo
   },
   {
     id: 'moonshot',
     name: 'Kimi',
     url: 'https://kimi.moonshot.cn/',
-    logo: KimiAppLogo,
-    supportedRegions: ['CN', 'Global']
+    logo: KimiAppLogo
   },
   {
     id: 'cici',
     name: 'Cici',
     url: 'https://www.cici.com/chat/',
-    logo: CiciAppLogo,
-    supportedRegions: ['CN', 'Global']
+    logo: CiciAppLogo
   },
   {
     id: 'minimax-agent-global',
@@ -126,22 +119,19 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     nameKey: 'minapps.minimax-global',
     url: 'https://agent.minimax.io/',
     logo: MinimaxAgentLogo,
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'groq',
     name: 'Groq',
     url: 'https://chat.groq.com/',
-    logo: GroqProviderLogo,
-    supportedRegions: ['CN', 'Global']
+    logo: GroqProviderLogo
   },
   {
     id: 'anthropic',
     name: 'Claude',
     url: 'https://claude.ai/',
-    logo: ClaudeAppLogo,
-    supportedRegions: ['CN', 'Global']
+    logo: ClaudeAppLogo
   },
   {
     id: 'google',
@@ -151,16 +141,14 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     bodered: true,
     style: {
       padding: 5
-    },
-    supportedRegions: ['CN', 'Global']
+    }
   },
   {
     id: 'baidu-ai-chat',
     name: 'Wenxin',
     nameKey: 'minapps.wenxin',
     logo: BaiduAiAppLogo,
-    url: 'https://yiyan.baidu.com/',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://yiyan.baidu.com/'
   },
   {
     id: 'tencent-yuanbao',
@@ -168,60 +156,52 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     nameKey: 'minapps.tencent-yuanbao',
     logo: TencentYuanbaoAppLogo,
     url: 'https://yuanbao.tencent.com/chat',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'metaso',
     name: 'Metaso',
     nameKey: 'minapps.metaso',
     logo: MetasoAppLogo,
-    url: 'https://metaso.cn/',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://metaso.cn/'
   },
   {
     id: 'poe',
     name: 'Poe',
     logo: PoeAppLogo,
-    url: 'https://poe.com',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://poe.com'
   },
   {
     id: 'perplexity',
     name: 'Perplexity',
     logo: PerplexityAppLogo,
-    url: 'https://www.perplexity.ai/',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://www.perplexity.ai/'
   },
   {
     id: 'devv',
     name: 'DEVV_',
     logo: DevvAppLogo,
-    url: 'https://devv.ai/',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://devv.ai/'
   },
   {
     id: 'Felo',
     name: 'Felo',
     logo: FeloAppLogo,
     url: 'https://felo.ai/',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'duckduckgo',
     name: 'DuckDuckGo',
     logo: DuckDuckGoAppLogo,
-    url: 'https://duck.ai',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://duck.ai'
   },
   {
     id: 'bolt',
     name: 'bolt',
     logo: BoltAppLogo,
     url: 'https://bolt.new/',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'thinkany',
@@ -231,83 +211,72 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     bodered: true,
     style: {
       padding: 5
-    },
-    supportedRegions: ['CN', 'Global']
+    }
   },
   {
     id: 'github-copilot',
     name: 'GitHub Copilot',
     logo: GithubCopilotLogo,
-    url: 'https://github.com/copilot',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://github.com/copilot'
   },
   {
     id: 'genspark',
     name: 'Genspark',
     logo: GensparkLogo,
-    url: 'https://www.genspark.ai/',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://www.genspark.ai/'
   },
   {
     id: 'grok',
     name: 'Grok',
     logo: GrokAppLogo,
     url: 'https://grok.com',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'grok-x',
     name: 'Grok / X',
     logo: GrokXAppLogo,
     url: 'https://x.com/i/grok',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'qwenlm',
     name: 'QwenChat',
     logo: QwenlmAppLogo,
-    url: 'https://chat.qwen.ai',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://chat.qwen.ai'
   },
   {
     id: 'flowith',
     name: 'Flowith',
     logo: FlowithAppLogo,
     url: 'https://www.flowith.io/',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: '3mintop',
     name: '3MinTop',
     logo: ThreeMinTopAppLogo,
     url: 'https://3min.top',
-    bodered: false,
-    supportedRegions: ['CN', 'Global']
+    bodered: false
   },
   {
     id: 'aistudio',
     name: 'AI Studio',
     logo: AIStudioLogo,
-    url: 'https://aistudio.google.com/',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://aistudio.google.com/'
   },
   {
     id: 'notebooklm',
     name: 'NotebookLM',
     logo: NotebookLMAppLogo,
-    url: 'https://notebooklm.google.com/',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://notebooklm.google.com/'
   },
   {
     id: 'coze',
     name: 'Coze',
     logo: CozeAppLogo,
     url: 'https://www.coze.com/space',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'dify',
@@ -317,47 +286,41 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     bodered: true,
     style: {
       padding: 5
-    },
-    supportedRegions: ['CN', 'Global']
+    }
   },
   {
     id: 'lechat',
     name: 'LeChat',
     logo: LeChatLogo,
     url: 'https://chat.mistral.ai/chat',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'abacus',
     name: 'Abacus',
     logo: AbacusLogo,
     url: 'https://apps.abacus.ai/chatllm',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'lambdachat',
     name: 'Lambda Chat',
     logo: LambdaChatLogo,
     url: 'https://lambda.chat/',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'monica',
     name: 'Monica',
     logo: MonicaLogo,
     url: 'https://monica.im/home/',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'you',
     name: 'You',
     logo: YouLogo,
-    url: 'https://you.com/',
-    supportedRegions: ['CN', 'Global']
+    url: 'https://you.com/'
   },
   {
     id: 'dangbei',
@@ -365,16 +328,14 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     nameKey: 'minapps.dangbei',
     logo: DangbeiLogo,
     url: 'https://ai.dangbei.com/',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: `zai`,
     name: `Z.ai`,
     logo: ZaiAppLogo,
     url: `https://chat.z.ai/`,
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'n8n',
@@ -384,16 +345,14 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     bodered: true,
     style: {
       padding: 5
-    },
-    supportedRegions: ['CN', 'Global']
+    }
   },
   {
     id: 'longcat',
     name: 'LongCat',
     logo: LongCatAppLogo,
     url: 'https://longcat.chat/',
-    bodered: true,
-    supportedRegions: ['CN', 'Global']
+    bodered: true
   },
   {
     id: 'ling',
@@ -404,8 +363,7 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     bodered: true,
     style: {
       padding: 6
-    },
-    supportedRegions: ['CN', 'Global']
+    }
   },
   {
     id: 'huggingchat',
@@ -415,8 +373,7 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     bodered: true,
     style: {
       padding: 6
-    },
-    supportedRegions: ['CN', 'Global']
+    }
   }
 ]
 

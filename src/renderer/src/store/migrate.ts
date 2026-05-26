@@ -2474,13 +2474,8 @@ const migrateConfig = {
     }
   },
   '148': (state: RootState) => {
-    try {
-      addOcrProvider(state, BUILTIN_OCR_PROVIDERS_MAP.paddleocr)
-      return state
-    } catch (error) {
-      logger.error('migrate 148 error', error as Error)
-      return state
-    }
+    // paddleocr removed (j7 fork) — migration is now a no-op
+    return state
   },
   '149': (state: RootState) => {
     try {
@@ -3169,14 +3164,8 @@ const migrateConfig = {
     }
   },
   '193': (state: RootState) => {
-    try {
-      addPreprocessProviders(state, 'paddleocr')
-      logger.info('migrate 193 success')
-      return state
-    } catch (error) {
-      logger.error('migrate 193 error', error as Error)
-      return state
-    }
+    // paddleocr removed (j7 fork) — migration is now a no-op
+    return state
   },
   '194': (state: RootState) => {
     try {
@@ -3201,8 +3190,9 @@ const migrateConfig = {
           assistant.defaultModel = OLLAMA_PLACEHOLDER_MODEL
         }
       })
-      // Initialize mini app region filter setting
-      state.settings.minAppRegion ??= 'auto'
+      // Region filtering removed in j7 fork — minAppRegion is now dead state
+      // @ts-expect-error Property removed from SettingsState
+      delete state.settings.minAppRegion
       return state
     } catch (error) {
       logger.error('migrate 194 error', error as Error)

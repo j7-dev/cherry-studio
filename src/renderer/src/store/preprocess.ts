@@ -31,12 +31,6 @@ const initialState: PreprocessState = {
       model: 'mistral-ocr-latest',
       apiKey: '',
       apiHost: 'https://api.mistral.ai'
-    },
-    {
-      id: 'paddleocr',
-      name: 'PaddleOCR',
-      apiKey: '',
-      apiHost: ''
     }
   ],
   defaultProvider: 'mistral'

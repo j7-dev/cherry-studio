@@ -173,11 +173,6 @@ describe('provider utils', () => {
 
   it('detects URL context capable providers', () => {
     expect(isSupportUrlContextProvider(createProvider({ type: 'gemini' }))).toBe(true)
-    expect(
-      isSupportUrlContextProvider(
-        createSystemProvider({ id: SystemProviderIds.cherryin, type: 'openai', isSystem: true })
-      )
-    ).toBe(true)
     expect(isSupportUrlContextProvider(createProvider())).toBe(false)
   })
 

@@ -113,13 +113,8 @@ const SUPPORT_URL_CONTEXT_PROVIDER_TYPES = [
   'new-api'
 ] as const satisfies ProviderType[]
 
-// j7 fork slim-down (2026-05)：cherryin 已從 system providers 中移除，
-// 但 SystemProviderIdSchema enum 仍保留，這個 id check 對既存（軟刪）資料是 no-op。
 export const isSupportUrlContextProvider = (provider: Provider) => {
-  return (
-    SUPPORT_URL_CONTEXT_PROVIDER_TYPES.some((type) => type === provider.type) ||
-    provider.id === SystemProviderIds.cherryin
-  )
+  return SUPPORT_URL_CONTEXT_PROVIDER_TYPES.some((type) => type === provider.type)
 }
 
 const SUPPORT_GEMINI_NATIVE_WEB_SEARCH_PROVIDERS = ['gemini', 'vertexai'] as const satisfies SystemProviderId[]

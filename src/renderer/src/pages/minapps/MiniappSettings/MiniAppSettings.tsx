@@ -1,19 +1,15 @@
-import { InfoCircleOutlined, UndoOutlined } from '@ant-design/icons' // 导入重置图标和Info图标
-import Selector from '@renderer/components/Selector'
+import { UndoOutlined } from '@ant-design/icons'
 import { allMinApps } from '@renderer/config/minapps'
 import { useMinapps } from '@renderer/hooks/useMinapps'
 import { useSettings } from '@renderer/hooks/useSettings'
 import { SettingDescription, SettingDivider, SettingRowTitle, SettingTitle } from '@renderer/pages/settings'
-import type { RootState } from '@renderer/store'
-import { useAppDispatch, useAppSelector } from '@renderer/store'
+import { useAppDispatch } from '@renderer/store'
 import {
   setMaxKeepAliveMinapps,
-  setMinAppRegion,
   setMinappsOpenLinkExternal,
   setShowOpenedMinappsInSidebar
 } from '@renderer/store/settings'
-import type { MinAppRegionFilter } from '@renderer/types'
-import { Button, Flex, message, Slider, Switch, Tooltip } from 'antd'
+import { Button, message, Slider, Switch, Tooltip } from 'antd'
 import type { FC } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,25 +19,6 @@ import MiniAppIconsManager from './MiniAppIconsManager'
 
 // 默认小程序缓存数量
 const DEFAULT_MAX_KEEPALIVE = 3
-
-// Region selector component with defensive default value
-const RegionSelector: FC = () => {
-  const { t } = useTranslation()
-  const dispatch = useAppDispatch()
-  const minAppRegion = useAppSelector((state: RootState) => state.settings.minAppRegion) ?? 'auto'
-
-  const onMinAppRegionChange = (value: MinAppRegionFilter) => {
-    dispatch(setMinAppRegion(value))
-  }
-
-  const minAppRegionOptions: { value: MinAppRegionFilter; label: string }[] = [
-    { value: 'auto', label: t('settings.miniapps.region.auto') },
-    { value: 'CN', label: t('settings.miniapps.region.cn') },
-    { value: 'Global', label: t('settings.miniapps.region.global') }
-  ]
-
-  return <Selector size={14} value={minAppRegion} onChange={onMinAppRegionChange} options={minAppRegionOptions} />
-}
 
 const MiniAppSettings: FC = () => {
   const { t } = useTranslation()
@@ -54,14 +31,12 @@ const MiniAppSettings: FC = () => {
   const [messageApi, contextHolder] = message.useMessage()
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null)
 
-  // 当 store 数据变化时（例如切换地区）同步本地状态
   useEffect(() => {
     setVisibleMiniApps(minapps)
     setDisabledMiniApps(disabled || [])
   }, [minapps, disabled])
 
   const handleResetMinApps = useCallback(() => {
-    // 仅重置为当前地区可见的应用，以避免混淆
     setVisibleMiniApps(minapps)
     setDisabledMiniApps([])
     updateMinapps(allMinApps)
@@ -74,13 +49,11 @@ const MiniAppSettings: FC = () => {
     setDisabledMiniApps(temp)
   }, [disabledMiniApps, visibleMiniApps])
 
-  // 恢复默认缓存数量
   const handleResetCacheLimit = useCallback(() => {
     dispatch(setMaxKeepAliveMinapps(DEFAULT_MAX_KEEPALIVE))
     messageApi.info(t('settings.miniapps.cache_change_notice'))
   }, [dispatch, messageApi, t])
 
-  // 处理缓存数量变更
   const handleCacheChange = useCallback(
     (value: number) => {
       dispatch(setMaxKeepAliveMinapps(value))
@@ -97,7 +70,6 @@ const MiniAppSettings: FC = () => {
     [dispatch, messageApi, t]
   )
 
-  // 组件卸载时清除定时器
   useEffect(() => {
     return () => {
       if (debounceTimerRef.current) {
@@ -108,7 +80,7 @@ const MiniAppSettings: FC = () => {
 
   return (
     <Container>
-      {contextHolder} {/* 添加消息上下文 */}
+      {contextHolder}
       <SettingTitle style={{ display: 'flex', flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
         <ButtonWrapper>
           <Button onClick={handleSwapMinApps}>{t('common.swap')}</Button>
@@ -124,17 +96,6 @@ const MiniAppSettings: FC = () => {
         />
       </BorderedContainer>
       <SettingDivider />
-      {/* 小程序地区设置 */}
-      <SettingRow style={{ height: 40, alignItems: 'center' }}>
-        <Flex align="center" gap={4}>
-          <SettingRowTitle>{t('settings.miniapps.region.title')}</SettingRowTitle>
-          <Tooltip title={t('settings.miniapps.region.description')} placement="right">
-            <InfoCircleOutlined style={{ cursor: 'pointer' }} />
-          </Tooltip>
-        </Flex>
-        <RegionSelector />
-      </SettingRow>
-      <SettingDivider />
       <SettingRow style={{ height: 40, alignItems: 'center' }}>
         <SettingLabelGroup>
           <SettingRowTitle>{t('settings.miniapps.open_link_external.title')}</SettingRowTitle>
@@ -145,7 +106,6 @@ const MiniAppSettings: FC = () => {
         />
       </SettingRow>
       <SettingDivider />
-      {/* 缓存小程序数量设置 */}
       <SettingRow>
         <SettingLabelGroup>
           <SettingRowTitle>{t('settings.miniapps.cache_title')}</SettingRowTitle>
@@ -195,7 +155,6 @@ const Container = styled.div`
   padding-top: 10px;
 `
 
-// 修改和新增样式
 const SettingRow = styled.div`
   display: flex;
   align-items: flex-start;
@@ -208,7 +167,6 @@ const SettingLabelGroup = styled.div`
   flex: 1;
 `
 
-// 新增控件容器，包含滑块和恢复默认按钮
 const CacheSettingControls = styled.div`
   display: flex;
   flex-direction: column;
@@ -235,14 +193,13 @@ const SliderWithResetContainer = styled.div`
   }
 `
 
-// 重置按钮样式
 const ResetButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  min-width: 28px; /* 确保不会被压缩 */
+  min-width: 28px;
   border-radius: 4px;
   border: 1px solid var(--color-border);
   background-color: var(--color-bg-1);
@@ -268,7 +225,6 @@ const ButtonWrapper = styled.div`
   gap: 8px;
 `
 
-// 新增: 带边框的容器组件
 const BorderedContainer = styled.div`
   border: 1px solid var(--color-border);
   border-radius: 8px;

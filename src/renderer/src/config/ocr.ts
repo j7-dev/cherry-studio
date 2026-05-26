@@ -2,7 +2,6 @@ import type {
   BuiltinOcrProvider,
   BuiltinOcrProviderId,
   OcrOvProvider,
-  OcrPpocrProvider,
   OcrProviderCapability,
   OcrSystemProvider,
   OcrTesseractProvider,
@@ -39,18 +38,6 @@ const systemOcr: OcrSystemProvider = {
   }
 } as const satisfies OcrSystemProvider
 
-const ppocrOcr: OcrPpocrProvider = {
-  id: 'paddleocr',
-  name: 'PaddleOCR',
-  config: {
-    apiUrl: ''
-  },
-  capabilities: {
-    image: true
-    // pdf: true
-  }
-} as const
-
 const ovOcr: OcrOvProvider = {
   id: 'ovocr',
   name: 'Intel OV(NPU) OCR',
@@ -66,7 +53,6 @@ const ovOcr: OcrOvProvider = {
 export const BUILTIN_OCR_PROVIDERS_MAP = {
   tesseract,
   system: systemOcr,
-  paddleocr: ppocrOcr,
   ovocr: ovOcr
 } as const satisfies Record<BuiltinOcrProviderId, BuiltinOcrProvider>
 

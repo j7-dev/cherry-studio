@@ -347,7 +347,8 @@ export type PaintingParams = {
   providerId?: string
 }
 
-export type PaintingProvider = 'aihubmix' | 'dmxapi' | 'new-api' | 'ovms' | 'cherryin' | 'ppio'
+// 'cherryin' kept for backward compatibility with migrate.ts (migration 170)
+export type PaintingProvider = 'aihubmix' | 'dmxapi' | 'new-api' | 'ovms' | 'ppio' | 'cherryin'
 
 export interface Painting extends PaintingParams {
   model?: string
@@ -498,7 +499,6 @@ export type MinAppType = {
   /** i18n key for translatable names */
   nameKey?: string
   /** Regions where this app is available. If includes 'Global', shown to international users. */
-  supportedRegions?: MinAppRegion[]
   logo?: string
   url: string
   // FIXME: It should be `bordered`
@@ -510,9 +510,6 @@ export type MinAppType = {
 }
 
 /** Region types for miniapps visibility */
-export type MinAppRegion = 'CN' | 'Global'
-
-export type MinAppRegionFilter = 'auto' | MinAppRegion
 
 export enum ThemeMode {
   light = 'light',

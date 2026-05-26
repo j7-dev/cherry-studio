@@ -247,35 +247,6 @@ const llmSlice = createSlice({
     setAwsBedrockRegion: (state, action: PayloadAction<string>) => {
       state.settings.awsBedrock.region = action.payload
     },
-    /**
-     * @deprecated j7 fork: CherryIN OAuth removed. Reducer kept for type/IPC
-     * compatibility (existing dispatchers compile clean). No callers should
-     * dispatch this in slim-down builds; migration 208 also clears persisted
-     * cherryIn tokens.
-     */
-    setCherryInTokens: (state, action: PayloadAction<{ accessToken: string; refreshToken?: string }>) => {
-      if (!state.settings.cherryIn) {
-        state.settings.cherryIn = {
-          accessToken: '',
-          refreshToken: ''
-        }
-      }
-
-      state.settings.cherryIn.accessToken = action.payload.accessToken
-
-      if (action.payload.refreshToken !== undefined) {
-        state.settings.cherryIn.refreshToken = action.payload.refreshToken
-      }
-    },
-    /**
-     * @deprecated j7 fork: CherryIN OAuth removed. Reducer kept for type/IPC
-     * compatibility. Migration 208 zeroes persisted cherryIn tokens; this
-     * reducer is no longer dispatched in slim-down builds.
-     */
-    clearCherryInTokens: (state) => {
-      state.settings.cherryIn.accessToken = ''
-      state.settings.cherryIn.refreshToken = ''
-    },
     updateModel: (
       state,
       action: PayloadAction<{
@@ -317,8 +288,6 @@ export const {
   setAwsBedrockSecretAccessKey,
   setAwsBedrockApiKey,
   setAwsBedrockRegion,
-  setCherryInTokens,
-  clearCherryInTokens,
   updateModel
 } = llmSlice.actions
 

@@ -196,7 +196,6 @@ export function buildProviderOptions(
     case SystemProviderIds.ollama:
       providerSpecificOptions = buildOllamaProviderOptions(assistant, model, capabilities)
       break
-    case 'cherryin':
     case 'newapi':
     case 'aihubmix':
     case SystemProviderIds.gateway:

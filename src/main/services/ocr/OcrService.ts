@@ -4,7 +4,6 @@ import type { OcrHandler, OcrProvider, OcrResult, SupportedOcrFile } from '@type
 import { BuiltinOcrProviderIds } from '@types'
 
 import { ovOcrService } from './builtin/OvOcrService'
-import { ppocrService } from './builtin/PpocrService'
 import { systemOcrService } from './builtin/SystemOcrService'
 import { tesseractService } from './builtin/TesseractService'
 
@@ -43,7 +42,5 @@ export const ocrService = new OcrService()
 ocrService.register(BuiltinOcrProviderIds.tesseract, tesseractService.ocr.bind(tesseractService))
 
 !isLinux && ocrService.register(BuiltinOcrProviderIds.system, systemOcrService.ocr.bind(systemOcrService))
-
-ocrService.register(BuiltinOcrProviderIds.paddleocr, ppocrService.ocr.bind(ppocrService))
 
 ovOcrService.isAvailable() && ocrService.register(BuiltinOcrProviderIds.ovocr, ovOcrService.ocr.bind(ovOcrService))
