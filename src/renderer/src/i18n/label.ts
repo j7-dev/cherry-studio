@@ -146,7 +146,6 @@ const titleKeyMap = {
   files: 'title.files',
   home: 'title.home',
   knowledge: 'title.knowledge',
-  launchpad: 'title.launchpad',
   'mcp-servers': 'title.mcp-servers',
   memories: 'title.memories',
   notes: 'title.notes',

@@ -2110,10 +2110,6 @@
     "urdu": "Urdu",
     "vietnamese": "Vietnamesisch"
   },
-  "launchpad": {
-    "apps": "Apps",
-    "minapps": "Mini-Apps"
-  },
   "memory": {
     "actions": "Aktionen",
     "add_failed": "Erinnerung hinzufügen fehlgeschlagen",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "Zu Launchpad hinzufügen",
     "add_to_sidebar": "Zur Seitenleiste hinzufügen",
     "popup": {
       "close": "Mini-App schließen",
@@ -2580,7 +2575,6 @@
       "refresh": "Aktualisieren",
       "rightclick_copyurl": "Rechtsklick zum Kopieren der URL"
     },
-    "remove_from_launchpad": "Aus Launchpad entfernen",
     "remove_from_sidebar": "Aus Seitenleiste entfernen",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "Datei",
     "home": "Startseite",
     "knowledge": "Wissensdatenbank",
-    "launchpad": "Launchpad",
     "mcp-servers": "MCP-Server",
     "memories": "Erinnerungen",
     "notes": "Notizen",

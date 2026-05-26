@@ -2110,10 +2110,6 @@
     "urdu": "Ουρντού",
     "vietnamese": "Βιετναμέζικα"
   },
-  "launchpad": {
-    "apps": "Εφαρμογές",
-    "minapps": "Μικρές εφαρμογές"
-  },
   "memory": {
     "actions": "Ενέργειες",
     "add_failed": "Αποτυχία προσθήκης μνήμης",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "Προσθήκη στο Launchpad",
     "add_to_sidebar": "Προσθήκη στην πλευρική μπάρα",
     "popup": {
       "close": "Κλείσιμο της εφαρμογής",
@@ -2580,7 +2575,6 @@
       "refresh": "Ανανέωση",
       "rightclick_copyurl": "Αντιγραφή URL με δεξί κλικ"
     },
-    "remove_from_launchpad": "Κατάργηση από το Launchpad",
     "remove_from_sidebar": "Κατάργηση από την πλευρική μπάρα",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "Αρχεία",
     "home": "Αρχική Σελίδα",
     "knowledge": "Βάση Γνώσης",
-    "launchpad": "Πίνακας Εκκίνησης",
     "mcp-servers": "Διακομιστές MCP",
     "memories": "Μνήμες",
     "notes": "σημειώσεις",

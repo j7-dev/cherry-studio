@@ -2110,10 +2110,6 @@
     "urdu": "Урду",
     "vietnamese": "Вьетнамский"
   },
-  "launchpad": {
-    "apps": "Приложения",
-    "minapps": "Приложения"
-  },
   "memory": {
     "actions": "Действия",
     "add_failed": "Не удалось добавить память",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "Добавить в стартовый экран",
     "add_to_sidebar": "Добавить в боковую панель",
     "popup": {
       "close": "Закрыть встроенное приложение",
@@ -2580,7 +2575,6 @@
       "refresh": "Обновить",
       "rightclick_copyurl": "ПКМ → Копировать URL"
     },
-    "remove_from_launchpad": "Удалить из стартового экрана",
     "remove_from_sidebar": "Удалить из боковой панели",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "Файлы",
     "home": "Главная",
     "knowledge": "База знаний",
-    "launchpad": "Запуск",
     "mcp-servers": "MCP серверы",
     "memories": "Память",
     "notes": "заметки",

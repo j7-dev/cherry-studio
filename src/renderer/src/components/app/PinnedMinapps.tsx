@@ -110,15 +110,13 @@ export const SidebarPinnedApps: FC = () => {
   const { minappShow, openedKeepAliveMinapps, currentMinappId } = useRuntime()
   const { theme } = useTheme()
   const { openMinappKeepAlive } = useMinappPopup()
-  const { isTopNavbar } = useNavbarPosition()
-
   return (
     <DraggableList list={pinned} onUpdate={updatePinnedMinapps} listStyle={{ marginBottom: 5 }}>
       {(app) => {
         const menuItems: MenuProps['items'] = [
           {
             key: 'togglePin',
-            label: isTopNavbar ? t('minapp.remove_from_launchpad') : t('minapp.remove_from_sidebar'),
+            label: t('minapp.remove_from_sidebar'),
             onClick: () => {
               updatePinnedMinapps(pinned.filter((item) => item.id !== app.id))
             }

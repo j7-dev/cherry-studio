@@ -2110,10 +2110,6 @@
     "urdu": "Tiếng Urdu",
     "vietnamese": "Tiếng Việt"
   },
-  "launchpad": {
-    "apps": "Ứng dụng",
-    "minapps": "Minapps"
-  },
   "memory": {
     "actions": "Hành động",
     "add_failed": "Không thể thêm bộ nhớ",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "Ajouter à Launchpad",
     "add_to_sidebar": "Thêm vào thanh bên",
     "popup": {
       "close": "Đóng MinApp",
@@ -2580,7 +2575,6 @@
       "refresh": "Làm mới",
       "rightclick_copyurl": "Nhấp chuột phải để sao chép URL"
     },
-    "remove_from_launchpad": "Xóa khỏi Launchpad",
     "remove_from_sidebar": "Xóa khỏi thanh bên",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "Tập tin",
     "home": "Trang chủ",
     "knowledge": "Cơ sở tri thức",
-    "launchpad": "Bảng khởi chạy",
     "mcp-servers": "MCP Servers",
     "memories": "Kỷ niệm",
     "notes": "Ghi chú",

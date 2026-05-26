@@ -58,13 +58,7 @@ const MinApp: FC<Props> = ({ app, onClick, size = 60, isLast }) => {
   const menuItems: MenuProps['items'] = [
     {
       key: 'togglePin',
-      label: isPinned
-        ? isTopNavbar
-          ? t('minapp.remove_from_launchpad')
-          : t('minapp.remove_from_sidebar')
-        : isTopNavbar
-          ? t('minapp.add_to_launchpad')
-          : t('minapp.add_to_sidebar'),
+      label: isPinned ? t('minapp.remove_from_sidebar') : t('minapp.add_to_sidebar'),
       onClick: () => {
         const newPinned = isPinned ? pinned.filter((item) => item.id !== app.id) : [...pinned, app]
         updatePinnedMinapps(newPinned)

@@ -276,13 +276,11 @@ const MinimalToolbar: FC<Props> = ({ app, webviewRef, currentUrl, onReload, onOp
           )}
 
           {canPinned && (
-            <Tooltip
-              title={isPinned ? t('minapp.remove_from_launchpad') : t('minapp.add_to_launchpad')}
-              placement="bottom">
+            <Tooltip title={isPinned ? t('minapp.remove_from_sidebar') : t('minapp.add_to_sidebar')} placement="bottom">
               <ToolbarButton
                 onClick={handleTogglePin}
                 $active={isPinned}
-                aria-label={isPinned ? t('minapp.remove_from_launchpad') : t('minapp.add_to_launchpad')}
+                aria-label={isPinned ? t('minapp.remove_from_sidebar') : t('minapp.add_to_sidebar')}
                 aria-pressed={isPinned}>
                 <PushpinOutlined />
               </ToolbarButton>

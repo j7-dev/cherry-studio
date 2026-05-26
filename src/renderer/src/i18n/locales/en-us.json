@@ -2110,10 +2110,6 @@
     "urdu": "Urdu",
     "vietnamese": "Vietnamese"
   },
-  "launchpad": {
-    "apps": "Apps",
-    "minapps": "Minapps"
-  },
   "memory": {
     "actions": "Actions",
     "add_failed": "Failed to add memory",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "Add to Launchpad",
     "add_to_sidebar": "Add to Sidebar",
     "popup": {
       "close": "Close MinApp",
@@ -2580,7 +2575,6 @@
       "refresh": "Refresh",
       "rightclick_copyurl": "Right-click to copy URL"
     },
-    "remove_from_launchpad": "Remove from Launchpad",
     "remove_from_sidebar": "Remove from Sidebar",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "Files",
     "home": "Home",
     "knowledge": "Knowledge Base",
-    "launchpad": "Launchpad",
     "mcp-servers": "MCP Servers",
     "memories": "Memories",
     "notes": "Notes",

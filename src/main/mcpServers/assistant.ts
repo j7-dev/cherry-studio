@@ -23,7 +23,6 @@ const ALLOWED_ROUTES = [
   '/apps',
   '/code',
   '/store',
-  '/launchpad',
   '/'
 ]
 

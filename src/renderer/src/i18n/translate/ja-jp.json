@@ -2110,10 +2110,6 @@
     "urdu": "ウルドゥー語",
     "vietnamese": "ベトナム語"
   },
-  "launchpad": {
-    "apps": "アプリ",
-    "minapps": "アプリ"
-  },
   "memory": {
     "actions": "アクション",
     "add_failed": "メモリーの追加に失敗しました",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "スタート画面に追加",
     "add_to_sidebar": "サイドバーに追加",
     "popup": {
       "close": "ミニアプリを閉じる",
@@ -2580,7 +2575,6 @@
       "refresh": "更新",
       "rightclick_copyurl": "右クリックでURLをコピー"
     },
-    "remove_from_launchpad": "スタート画面から削除",
     "remove_from_sidebar": "サイドバーから削除",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "ファイル",
     "home": "ホーム",
     "knowledge": "ナレッジベース",
-    "launchpad": "ランチパッド",
     "mcp-servers": "MCP サーバー",
     "memories": "メモリ",
     "notes": "ノート",

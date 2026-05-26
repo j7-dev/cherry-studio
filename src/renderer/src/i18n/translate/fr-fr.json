@@ -2110,10 +2110,6 @@
     "urdu": "Ourdou",
     "vietnamese": "Vietnamien"
   },
-  "launchpad": {
-    "apps": "Applications",
-    "minapps": "Mini-applications"
-  },
   "memory": {
     "actions": "Actions",
     "add_failed": "Échec de l'ajout du souvenir",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "Ajouter au tableau de bord",
     "add_to_sidebar": "Ajouter à la barre latérale",
     "popup": {
       "close": "Закрыть мини-программу",
@@ -2580,7 +2575,6 @@
       "refresh": "Обновить",
       "rightclick_copyurl": "Скопировать URL через правую кнопку мыши"
     },
-    "remove_from_launchpad": "Supprimer du tableau de bord",
     "remove_from_sidebar": "Supprimer de la barre latérale",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "Fichiers",
     "home": "Page d'accueil",
     "knowledge": "Base de connaissances",
-    "launchpad": "Tableau de lancement",
     "mcp-servers": "Serveurs MCP",
     "memories": "Mémoires",
     "notes": "notes",

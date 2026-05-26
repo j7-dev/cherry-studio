@@ -2110,10 +2110,6 @@
     "urdu": "urdu",
     "vietnamese": "vietnamita"
   },
-  "launchpad": {
-    "apps": "Aplicaciones",
-    "minapps": "Miniaplicaciones"
-  },
   "memory": {
     "actions": "Acciones",
     "add_failed": "Error al agregar memoria",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "Agregar al panel de inicio",
     "add_to_sidebar": "Agregar a la barra lateral",
     "popup": {
       "close": "Cerrar la aplicación",
@@ -2580,7 +2575,6 @@
       "refresh": "Actualizar",
       "rightclick_copyurl": "Copiar URL con clic derecho"
     },
-    "remove_from_launchpad": "Eliminar del panel de inicio",
     "remove_from_sidebar": "Eliminar de la barra lateral",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "Archivos",
     "home": "Inicio",
     "knowledge": "Base de conocimiento",
-    "launchpad": "Centro de lanzamiento",
     "mcp-servers": "Servidores MCP",
     "memories": "Memorias",
     "notes": "notas",

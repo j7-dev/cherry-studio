@@ -2110,10 +2110,6 @@
     "urdu": "Urdu",
     "vietnamese": "Vietnameză"
   },
-  "launchpad": {
-    "apps": "Aplicații",
-    "minapps": "Mini-aplicații"
-  },
   "memory": {
     "actions": "Acțiuni",
     "add_failed": "Nu s-a putut adăuga amintirea",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "Adaugă în Launchpad",
     "add_to_sidebar": "Adaugă în bara laterală",
     "popup": {
       "close": "Închide MinApp",
@@ -2580,7 +2575,6 @@
       "refresh": "Reîmprospătează",
       "rightclick_copyurl": "Clic dreapta pentru a copia URL-ul"
     },
-    "remove_from_launchpad": "Elimină din Launchpad",
     "remove_from_sidebar": "Elimină din bara laterală",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "Fișiere",
     "home": "Acasă",
     "knowledge": "Bază de cunoștințe",
-    "launchpad": "Launchpad",
     "mcp-servers": "Servere MCP",
     "memories": "Amintiri",
     "notes": "Notițe",

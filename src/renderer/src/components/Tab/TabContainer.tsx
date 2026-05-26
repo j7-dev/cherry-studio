@@ -1,4 +1,3 @@
-import { PlusOutlined } from '@ant-design/icons'
 import { loggerService } from '@logger'
 import { Sortable, useDndReorder } from '@renderer/components/dnd'
 import HorizontalScrollContainer from '@renderer/components/HorizontalScrollContainer'
@@ -17,7 +16,6 @@ import type { Tab } from '@renderer/store/tabs'
 import { addTab, removeTab, setActiveTab, setTabs } from '@renderer/store/tabs'
 import type { MinAppType } from '@renderer/types'
 import { ThemeMode } from '@renderer/types'
-import { classNames } from '@renderer/utils'
 import { Tooltip } from 'antd'
 import type { LRUCache } from 'lru-cache'
 import {
@@ -119,7 +117,7 @@ const getTabIcon = (
 }
 
 let lastSettingsPath = '/settings/provider'
-const specialTabs = ['launchpad', 'settings']
+const specialTabs = ['settings']
 
 const TabsContainer: React.FC<TabsContainerProps> = ({ children }) => {
   const location = useLocation()
@@ -208,11 +206,6 @@ const TabsContainer: React.FC<TabsContainerProps> = ({ children }) => {
     tabsService.closeTab(tabId)
   }
 
-  const handleAddTab = () => {
-    hideMinappPopup()
-    navigate('/launchpad')
-  }
-
   const handleSettingsClick = () => {
     hideMinappPopup()
     navigate(lastSettingsPath)
@@ -277,9 +270,6 @@ const TabsContainer: React.FC<TabsContainerProps> = ({ children }) => {
               )
             }}
           />
-          <AddTabButton onClick={handleAddTab} className={classNames({ active: activeTabId === 'launchpad' })}>
-            <PlusOutlined />
-          </AddTabButton>
         </HorizontalScrollContainer>
         <RightButtonsContainer style={{ paddingRight: isLinux && useSystemTitleBar ? '12px' : undefined }}>
           <UpdateAppButton />
@@ -404,24 +394,6 @@ const CloseButton = styled.span`
   justify-content: center;
   width: 14px;
   height: 14px;
-`
-
-const AddTabButton = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  cursor: pointer;
-  color: var(--color-text-2);
-  border-radius: var(--list-item-border-radius);
-  flex-shrink: 0;
-  &.active {
-    background: var(--color-list-item);
-  }
-  &:hover {
-    background: var(--color-list-item);
-  }
 `
 
 const RightButtonsContainer = styled.div`

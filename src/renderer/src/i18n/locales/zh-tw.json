@@ -2110,10 +2110,6 @@
     "urdu": "烏爾都文",
     "vietnamese": "越南文"
   },
-  "launchpad": {
-    "apps": "應用",
-    "minapps": "小程式"
-  },
   "memory": {
     "actions": "操作",
     "add_failed": "新增記憶失敗",
@@ -2566,7 +2562,6 @@
     }
   },
   "minapp": {
-    "add_to_launchpad": "新增到啟動台",
     "add_to_sidebar": "新增到側邊欄",
     "popup": {
       "close": "關閉小工具",
@@ -2580,7 +2575,6 @@
       "refresh": "重新整理",
       "rightclick_copyurl": "右鍵複製 URL"
     },
-    "remove_from_launchpad": "從啟動台移除",
     "remove_from_sidebar": "從側邊欄移除",
     "sidebar": {
       "close": {
@@ -5722,7 +5716,6 @@
     "files": "檔案",
     "home": "首頁",
     "knowledge": "知識庫",
-    "launchpad": "啟動台",
     "mcp-servers": "MCP 伺服器",
     "memories": "記憶",
     "notes": "筆記",
