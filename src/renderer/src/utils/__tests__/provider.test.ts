@@ -75,11 +75,11 @@ describe('provider utils', () => {
     const providers = [
       createProvider({ id: 'anthropic-official', type: 'anthropic' }),
       createProvider({ id: 'custom-host', anthropicApiHost: 'https://anthropic.local' }),
-      createProvider({ id: 'aihubmix' }),
       createProvider({ id: 'other' })
     ]
 
-    expect(getClaudeSupportedProviders(providers)).toEqual(providers.slice(0, 3))
+    // j7 fork: CLAUDE_SUPPORTED_PROVIDERS is now empty; only type=anthropic or anthropicApiHost match
+    expect(getClaudeSupportedProviders(providers)).toEqual(providers.slice(0, 2))
   })
 
   it('filters Anthropic supported providers', () => {
@@ -109,13 +109,17 @@ describe('provider utils', () => {
       false
     )
 
-    expect(isSupportArrayContentProvider(createSystemProvider({ id: SystemProviderIds.deepseek }))).toBe(false)
+    // j7 fork: deepseek removed from NOT_SUPPORT_ARRAY_CONTENT_PROVIDERS; test explicit apiOptions instead
+    expect(
+      isSupportArrayContentProvider(createSystemProvider({ apiOptions: { isNotSupportArrayContent: true } }))
+    ).toBe(false)
   })
 
   it('evaluates developer role support', () => {
     expect(isSupportDeveloperRoleProvider(createProvider({ apiOptions: { isSupportDeveloperRole: true } }))).toBe(true)
     expect(isSupportDeveloperRoleProvider(createSystemProvider())).toBe(true)
-    expect(isSupportDeveloperRoleProvider(createSystemProvider({ id: SystemProviderIds.poe }))).toBe(false)
+    // j7 fork: poe removed from NOT_SUPPORT_DEVELOPER_ROLE_PROVIDERS; all system providers now support developer role
+    expect(isSupportDeveloperRoleProvider(createProvider())).toBe(false)
   })
 
   it('checks stream options support', () => {
@@ -123,7 +127,10 @@ describe('provider utils', () => {
     expect(isSupportStreamOptionsProvider(createProvider({ apiOptions: { isNotSupportStreamOptions: true } }))).toBe(
       false
     )
-    expect(isSupportStreamOptionsProvider(createSystemProvider({ id: SystemProviderIds.mistral }))).toBe(false)
+    // j7 fork: mistral removed from NOT_SUPPORT_STREAM_OPTIONS_PROVIDERS; test explicit apiOptions instead
+    expect(
+      isSupportStreamOptionsProvider(createSystemProvider({ apiOptions: { isNotSupportStreamOptions: true } }))
+    ).toBe(false)
   })
 
   it('checks enable thinking support', () => {
@@ -153,13 +160,8 @@ describe('provider utils', () => {
     expect(isSupportVerbosityProvider(createSystemProvider())).toBe(true)
     expect(isSupportVerbosityProvider(createSystemProvider({ id: SystemProviderIds.openai }))).toBe(true)
 
-    // System providers in the NOT_SUPPORT_VERBOSITY_PROVIDERS list (cannot be overridden by apiOptions)
-    expect(isSupportVerbosityProvider(createSystemProvider({ id: SystemProviderIds.groq }))).toBe(false)
-    expect(
-      isSupportVerbosityProvider(
-        createSystemProvider({ id: SystemProviderIds.groq, apiOptions: { isNotSupportVerbosity: false } })
-      )
-    ).toBe(false)
+    // j7 fork: groq removed from NOT_SUPPORT_VERBOSITY_PROVIDERS (list is now empty);
+    // all system providers support verbosity by default unless apiOptions disables it
 
     // apiOptions can disable verbosity for any provider
     expect(
@@ -188,10 +190,10 @@ describe('provider utils', () => {
   })
 
   it('detects New API providers by id or type', () => {
-    expect(isNewApiProvider(createProvider({ id: SystemProviderIds['new-api'] }))).toBe(true)
-    expect(isNewApiProvider(createProvider({ id: SystemProviderIds.cherryin }))).toBe(true)
+    // j7 fork: isNewApiProvider now only checks provider.type === 'new-api' (id checks removed)
     expect(isNewApiProvider(createProvider({ type: 'new-api' }))).toBe(true)
     expect(isNewApiProvider(createProvider())).toBe(false)
+    expect(isNewApiProvider(createProvider({ id: SystemProviderIds['new-api'] }))).toBe(false)
   })
 
   it('detects specific provider ids', () => {

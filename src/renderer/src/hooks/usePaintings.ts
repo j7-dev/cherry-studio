@@ -4,10 +4,7 @@ import { addPainting, removePainting, updatePainting, updatePaintings } from '@r
 import type { PaintingAction, PaintingsState } from '@renderer/types'
 
 export function usePaintings() {
-  const siliconflow_paintings = useAppSelector((state) => state.paintings.siliconflow_paintings)
   const dmxapi_paintings = useAppSelector((state) => state.paintings.dmxapi_paintings)
-  const tokenflux_paintings = useAppSelector((state) => state.paintings.tokenflux_paintings)
-  const zhipu_paintings = useAppSelector((state) => state.paintings.zhipu_paintings)
   const aihubmix_image_generate = useAppSelector((state) => state.paintings.aihubmix_image_generate)
   const aihubmix_image_remix = useAppSelector((state) => state.paintings.aihubmix_image_remix)
   const aihubmix_image_edit = useAppSelector((state) => state.paintings.aihubmix_image_edit)
@@ -20,10 +17,7 @@ export function usePaintings() {
   const dispatch = useAppDispatch()
 
   return {
-    siliconflow_paintings,
     dmxapi_paintings,
-    tokenflux_paintings,
-    zhipu_paintings,
     aihubmix_image_generate,
     aihubmix_image_remix,
     aihubmix_image_edit,

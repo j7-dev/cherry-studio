@@ -14,13 +14,10 @@ import DmxapiPage from './DmxapiPage'
 import NewApiPage from './NewApiPage'
 import OvmsPage from './OvmsPage'
 import PpioPage from './PpioPage'
-import SiliconPage from './SiliconPage'
-import TokenFluxPage from './TokenFluxPage'
-import ZhipuPage from './ZhipuPage'
 
 const logger = loggerService.withContext('PaintingsRoutePage')
 
-const BASE_OPTIONS: SystemProviderId[] = ['zhipu', 'aihubmix', 'silicon', 'dmxapi', 'tokenflux', 'ovms', 'ppio']
+const BASE_OPTIONS: SystemProviderId[] = ['aihubmix', 'dmxapi', 'ovms', 'ppio']
 
 const PaintingsRoutePage: FC = () => {
   const params = useParams()
@@ -53,11 +50,8 @@ const PaintingsRoutePage: FC = () => {
   return (
     <Routes>
       <Route path="*" element={<NewApiPage Options={validOptions} />} />
-      <Route path="/zhipu" element={<ZhipuPage Options={validOptions} />} />
       <Route path="/aihubmix" element={<AihubmixPage Options={validOptions} />} />
-      <Route path="/silicon" element={<SiliconPage Options={validOptions} />} />
       <Route path="/dmxapi" element={<DmxapiPage Options={validOptions} />} />
-      <Route path="/tokenflux" element={<TokenFluxPage Options={validOptions} />} />
       <Route path="/ovms" element={<OvmsPage Options={validOptions} />} />
       <Route path="/ppio" element={<PpioPage Options={validOptions} />} />
       <Route path="/new-api" element={<NewApiPage Options={validOptions} />} />

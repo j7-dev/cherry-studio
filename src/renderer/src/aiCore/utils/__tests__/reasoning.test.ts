@@ -54,8 +54,7 @@ vi.mock('@renderer/store/llm', () => ({
 vi.mock('@renderer/config/constant', () => ({
   DEFAULT_MAX_TOKENS: 4096,
   isMac: false,
-  isWin: false,
-  TOKENFLUX_HOST: 'mock-host'
+  isWin: false
 }))
 
 vi.mock('@renderer/utils/provider', () => ({

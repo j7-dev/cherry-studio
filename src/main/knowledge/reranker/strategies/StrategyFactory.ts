@@ -1,4 +1,3 @@
-import { BailianStrategy } from './BailianStrategy'
 import { DefaultStrategy } from './DefaultStrategy'
 import { JinaStrategy } from './JinaStrategy'
 import type { RerankStrategy } from './RerankStrategy'
@@ -11,8 +10,6 @@ export class StrategyFactory {
     switch (provider) {
       case RERANKER_PROVIDERS.VOYAGEAI:
         return new VoyageAIStrategy()
-      case RERANKER_PROVIDERS.BAILIAN:
-        return new BailianStrategy()
       case RERANKER_PROVIDERS.JINA:
         return new JinaStrategy()
       default:

@@ -2,7 +2,6 @@ import { objectValues } from '@types'
 
 export const RERANKER_PROVIDERS = {
   VOYAGEAI: 'voyageai',
-  BAILIAN: 'bailian',
   JINA: 'jina',
   TEI: 'tei'
 } as const

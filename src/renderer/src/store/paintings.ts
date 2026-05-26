@@ -22,13 +22,8 @@ import type { PaintingAction, PaintingsState } from '@renderer/types'
 const logger = loggerService.withContext('Store:paintings')
 
 const initialState: PaintingsState = {
-  // SiliconFlow
-  siliconflow_paintings: [],
   // DMXAPI
   dmxapi_paintings: [],
-  // TokenFlux
-  tokenflux_paintings: [],
-  zhipu_paintings: [],
   // Aihubmix
   aihubmix_image_generate: [],
   aihubmix_image_remix: [],

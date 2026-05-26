@@ -27,8 +27,7 @@ vi.mock('@cherrystudio/ai-core/provider', async (importOriginal) => {
           'xai',
           'deepseek',
           'openrouter',
-          'openai-compatible',
-          'cherryin'
+          'openai-compatible'
         ]
         if (baseProviders.includes(id)) {
           return { success: true, data: id }
@@ -38,16 +37,7 @@ vi.mock('@cherrystudio/ai-core/provider', async (importOriginal) => {
     },
     customProviderIdSchema: {
       safeParse: vi.fn((id) => {
-        const customProviders = [
-          'google-vertex',
-          'google-vertex-anthropic',
-          'bedrock',
-          'gateway',
-          'aihubmix',
-          'newapi',
-          'ollama',
-          'poe'
-        ]
+        const customProviders = ['google-vertex', 'google-vertex-anthropic', 'bedrock', 'gateway', 'ollama']
         if (customProviders.includes(id)) {
           return { success: true, data: id }
         }
@@ -940,88 +930,6 @@ describe('options utils', () => {
     })
 
     describe('Proxy provider custom parameters mapping', () => {
-      it('should map cherryin provider ID to actual AI SDK provider ID (Google)', async () => {
-        const { getCustomParameters } = await import('../reasoning')
-
-        // Mock Cherry In provider that uses Google SDK
-        const cherryinProvider = {
-          id: 'cherryin',
-          name: 'Cherry In',
-          type: 'gemini', // Using Google SDK
-          apiKey: 'test-key',
-          apiHost: 'https://cherryin.com',
-          models: [] as Model[]
-        } as Provider
-
-        const geminiModel: Model = {
-          id: 'gemini-2.0-flash-exp',
-          name: 'Gemini 2.0 Flash',
-          provider: 'cherryin'
-        } as Model
-
-        // User provides custom parameters with Cherry Studio provider ID
-        vi.mocked(getCustomParameters).mockReturnValue({
-          cherryin: {
-            customOption1: 'value1',
-            customOption2: 'value2'
-          }
-        })
-
-        const result = buildProviderOptions(mockAssistant, geminiModel, cherryinProvider, {
-          enableReasoning: false,
-          enableWebSearch: false,
-          enableGenerateImage: false
-        })
-
-        // Should map to 'google' AI SDK provider, not 'cherryin'
-        expect(result.providerOptions).toHaveProperty('google')
-        expect(result.providerOptions).not.toHaveProperty('cherryin')
-        expect(result.providerOptions.google).toMatchObject({
-          customOption1: 'value1',
-          customOption2: 'value2'
-        })
-      })
-
-      it('should map cherryin provider ID to actual AI SDK provider ID (OpenAI)', async () => {
-        const { getCustomParameters } = await import('../reasoning')
-
-        // Mock Cherry In provider that uses OpenAI SDK
-        const cherryinProvider = {
-          id: 'cherryin',
-          name: 'Cherry In',
-          type: 'openai-response', // Using OpenAI SDK
-          apiKey: 'test-key',
-          apiHost: 'https://cherryin.com',
-          models: [] as Model[]
-        } as Provider
-
-        const openaiModel: Model = {
-          id: 'gpt-4',
-          name: 'GPT-4',
-          provider: 'cherryin'
-        } as Model
-
-        // User provides custom parameters with Cherry Studio provider ID
-        vi.mocked(getCustomParameters).mockReturnValue({
-          cherryin: {
-            customOpenAIOption: 'openai_value'
-          }
-        })
-
-        const result = buildProviderOptions(mockAssistant, openaiModel, cherryinProvider, {
-          enableReasoning: false,
-          enableWebSearch: false,
-          enableGenerateImage: false
-        })
-
-        // Should map to 'openai' AI SDK provider, not 'cherryin'
-        expect(result.providerOptions).toHaveProperty('openai')
-        expect(result.providerOptions).not.toHaveProperty('cherryin')
-        expect(result.providerOptions.openai).toMatchObject({
-          customOpenAIOption: 'openai_value'
-        })
-      })
-
       it('should allow direct AI SDK provider ID in custom parameters', async () => {
         const { getCustomParameters } = await import('../reasoning')
 
@@ -1136,167 +1044,6 @@ describe('options utils', () => {
           providerSpecific: 'value1',
           customParam1: 'value2',
           customParam2: 123
-        })
-      })
-
-      it.each([
-        { providerId: 'newapi', providerName: 'NewAPI' },
-        { providerId: 'aihubmix', providerName: 'AiHubMix' },
-        { providerId: 'cherryin', providerName: 'CherryIN' }
-      ])(
-        'should route Gemini models to google providerOptions through $providerName',
-        async ({ providerId, providerName }) => {
-          const { getCustomParameters } = await import('../reasoning')
-          vi.mocked(getCustomParameters).mockReturnValue({
-            generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
-            imageConfig: { aspectRatio: '3:4', imageSize: '4K' }
-          })
-
-          const provider: Provider = {
-            id: providerId,
-            name: providerName,
-            type: 'openai',
-            models: [] as Model[]
-          } as Provider
-
-          const geminiModel: Model = {
-            id: 'gemini-3.1-flash-image-preview',
-            name: 'Gemini 3.1 Flash Image Preview',
-            provider: providerId
-          } as Model
-
-          const result = buildProviderOptions(mockAssistant, geminiModel, provider, {
-            enableReasoning: false,
-            enableWebSearch: false,
-            enableGenerateImage: true
-          })
-
-          expect(result.providerOptions).toHaveProperty('google')
-          expect(result.providerOptions).not.toHaveProperty(providerId)
-          expect(result.providerOptions.google).toMatchObject({
-            generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
-            imageConfig: { aspectRatio: '3:4', imageSize: '4K' }
-          })
-        }
-      )
-
-      // Note: For proxy providers like aihubmix/newapi, users should write AI SDK provider ID (google/anthropic)
-      // instead of the Cherry Studio provider ID for custom parameters to work correctly
-
-      // model.endpoint_type takes priority over the short-name heuristic so the providerOptions key
-      // stays aligned with the SDK language-model class each proxy builds. Covers CherryIN's
-      // mixed-routing models (e.g. `minimax/minimax-m2.7` using the Anthropic endpoint) and
-      // NewAPI's endpoint_type-driven routing.
-      it.each([
-        {
-          providerId: 'cherryin',
-          modelId: 'minimax/minimax-m2.7',
-          endpointType: 'anthropic' as const,
-          expectedKey: 'anthropic'
-        },
-        {
-          providerId: 'cherryin',
-          modelId: 'custom-id',
-          endpointType: 'gemini' as const,
-          expectedKey: 'google'
-        },
-        {
-          providerId: 'cherryin',
-          modelId: 'gpt-5',
-          endpointType: 'openai-response' as const,
-          expectedKey: 'openai'
-        },
-        {
-          providerId: 'cherryin',
-          modelId: 'qwen-max',
-          endpointType: 'openai' as const,
-          expectedKey: 'openai-compatible'
-        },
-        {
-          providerId: 'newapi',
-          modelId: 'proxy/model',
-          endpointType: 'anthropic' as const,
-          expectedKey: 'anthropic'
-        },
-        {
-          providerId: 'newapi',
-          modelId: 'proxy/model',
-          endpointType: 'openai' as const,
-          expectedKey: 'openai-compatible'
-        }
-      ])(
-        'should honor model.endpoint_type=$endpointType for $providerId and produce providerOptions.$expectedKey',
-        async ({ providerId, modelId, endpointType, expectedKey }) => {
-          const { getCustomParameters } = await import('../reasoning')
-          vi.mocked(getCustomParameters).mockReturnValue({
-            customEndpointParam: 'custom_value'
-          })
-
-          const provider: Provider = {
-            id: providerId,
-            name: providerId,
-            type: 'openai',
-            models: [] as Model[]
-          } as Provider
-
-          const model: Model = {
-            id: modelId,
-            name: modelId,
-            provider: providerId,
-            endpoint_type: endpointType
-          } as Model
-
-          const result = buildProviderOptions(mockAssistant, model, provider, {
-            enableReasoning: false,
-            enableWebSearch: false,
-            enableGenerateImage: false
-          })
-
-          expect(result.providerOptions).toHaveProperty(expectedKey)
-          expect(result.providerOptions).not.toHaveProperty(providerId)
-          expect(result.providerOptions[expectedKey]).toMatchObject({
-            customEndpointParam: 'custom_value'
-          })
-        }
-      )
-
-      it('should handle cherryin fallback to openai-compatible with custom parameters', async () => {
-        const { getCustomParameters } = await import('../reasoning')
-
-        // Mock cherryin provider with a non-Gemini/Claude/GPT/Grok model that falls back
-        // to openai-compatible via buildAIGatewayOptions
-        const cherryinProvider = {
-          id: 'cherryin',
-          name: 'Cherry In',
-          type: 'openai',
-          apiKey: 'test-key',
-          apiHost: 'https://cherryin.com',
-          models: [] as Model[]
-        } as Provider
-
-        const testModel: Model = {
-          id: 'some-model',
-          name: 'Some Model',
-          provider: 'cherryin'
-        } as Model
-
-        // User provides custom parameters with cherryin provider ID
-        vi.mocked(getCustomParameters).mockReturnValue({
-          customCherryinOption: 'cherryin_value'
-        })
-
-        const result = buildProviderOptions(mockAssistant, testModel, cherryinProvider, {
-          enableReasoning: false,
-          enableWebSearch: false,
-          enableGenerateImage: false
-        })
-
-        // Non-Gemini/Claude/GPT/Grok models fall back to openai-compatible via buildAIGatewayOptions.
-        // User's custom params (not matching any AI SDK provider ID) merge into the primary bucket.
-        expect(result.providerOptions).toHaveProperty('openai-compatible')
-        expect(result.providerOptions).not.toHaveProperty('cherryin')
-        expect(result.providerOptions['openai-compatible']).toMatchObject({
-          customCherryinOption: 'cherryin_value'
         })
       })
 

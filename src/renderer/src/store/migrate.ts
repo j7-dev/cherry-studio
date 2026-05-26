@@ -1682,7 +1682,9 @@ const migrateConfig = {
   },
   '110': (state: RootState) => {
     try {
+      // @ts-ignore - tokenflux_paintings removed in j7 slim-down
       if (state.paintings && !state.paintings.tokenflux_paintings) {
+        // @ts-ignore - tokenflux_paintings removed in j7 slim-down
         state.paintings.tokenflux_paintings = []
       }
       state.settings.testPlan = false
@@ -2324,6 +2326,7 @@ const migrateConfig = {
         }
 
         // Update default painting provider to zhipu
+        // @ts-ignore - zhipu painting provider removed in j7 slim-down
         state.settings.defaultPaintingProvider = 'zhipu'
 
         // Add zhipu web search provider

@@ -4,15 +4,12 @@ import AbacusLogo from '@renderer/assets/images/apps/abacus.webp?url'
 import AIStudioLogo from '@renderer/assets/images/apps/aistudio.png?url'
 import ApplicationLogo from '@renderer/assets/images/apps/application.png?url'
 import BaiduAiAppLogo from '@renderer/assets/images/apps/baidu-ai.png?url'
-import BaiduAiSearchLogo from '@renderer/assets/images/apps/baidu-ai-search.webp?url'
-import BaicuanAppLogo from '@renderer/assets/images/apps/baixiaoying.webp?url'
 import BoltAppLogo from '@renderer/assets/images/apps/bolt.svg?url'
 import CiciAppLogo from '@renderer/assets/images/apps/cici.webp?url'
 import CozeAppLogo from '@renderer/assets/images/apps/coze.webp?url'
 import DangbeiLogo from '@renderer/assets/images/apps/dangbei.jpg?url'
 import DevvAppLogo from '@renderer/assets/images/apps/devv.png?url'
 import DifyAppLogo from '@renderer/assets/images/apps/dify.svg?url'
-import DoubaoAppLogo from '@renderer/assets/images/apps/doubao.png?url'
 import DuckDuckGoAppLogo from '@renderer/assets/images/apps/duckduckgo.webp?url'
 import FeloAppLogo from '@renderer/assets/images/apps/felo.png?url'
 import FlowithAppLogo from '@renderer/assets/images/apps/flowith.svg?url'
@@ -23,7 +20,6 @@ import GoogleAppLogo from '@renderer/assets/images/apps/google.svg?url'
 import GrokAppLogo from '@renderer/assets/images/apps/grok.png?url'
 import GrokXAppLogo from '@renderer/assets/images/apps/grok-x.png?url'
 import HuggingChatLogo from '@renderer/assets/images/apps/huggingchat.svg?url'
-import ImaAppLogo from '@renderer/assets/images/apps/ima.svg?url'
 import KimiAppLogo from '@renderer/assets/images/apps/kimi.webp?url'
 import LambdaChatLogo from '@renderer/assets/images/apps/lambdachat.webp?url'
 import LeChatLogo from '@renderer/assets/images/apps/lechat.png?url'
@@ -33,31 +29,19 @@ import MetasoAppLogo from '@renderer/assets/images/apps/metaso.webp?url'
 import MinimaxAgentLogo from '@renderer/assets/images/apps/minimax-agent.svg?url'
 import MonicaLogo from '@renderer/assets/images/apps/monica.webp?url'
 import n8nLogo from '@renderer/assets/images/apps/n8n.svg?url'
-import NamiAiLogo from '@renderer/assets/images/apps/nm.png?url'
 import NotebookLMAppLogo from '@renderer/assets/images/apps/notebooklm.svg?url'
 import PerplexityAppLogo from '@renderer/assets/images/apps/perplexity.webp?url'
 import PoeAppLogo from '@renderer/assets/images/apps/poe.webp?url'
 import QwenlmAppLogo from '@renderer/assets/images/apps/qwenlm.webp?url'
-import SensetimeAppLogo from '@renderer/assets/images/apps/sensetime.png?url'
-import SparkDeskAppLogo from '@renderer/assets/images/apps/sparkdesk.webp?url'
-import StepfunAppLogo from '@renderer/assets/images/apps/stepfun.png?url'
 import ThinkAnyLogo from '@renderer/assets/images/apps/thinkany.webp?url'
-import TiangongAiLogo from '@renderer/assets/images/apps/tiangong.png?url'
-import WanZhiAppLogo from '@renderer/assets/images/apps/wanzhi.jpg?url'
-import WPSLingXiLogo from '@renderer/assets/images/apps/wpslingxi.webp?url'
-import XiaoYiAppLogo from '@renderer/assets/images/apps/xiaoyi.webp?url'
 import YouLogo from '@renderer/assets/images/apps/you.jpg?url'
 import TencentYuanbaoAppLogo from '@renderer/assets/images/apps/yuanbao.webp?url'
 import ZaiAppLogo from '@renderer/assets/images/apps/zai.svg?url'
-import ZhihuAppLogo from '@renderer/assets/images/apps/zhihu.png?url'
 import ClaudeAppLogo from '@renderer/assets/images/models/claude.png?url'
-import HailuoModelLogo from '@renderer/assets/images/models/hailuo.png?url'
-import QwenModelLogo from '@renderer/assets/images/models/qwen.png?url'
 import DeepSeekProviderLogo from '@renderer/assets/images/providers/deepseek.png?url'
 import GroqProviderLogo from '@renderer/assets/images/providers/groq.png?url'
 import OpenAiProviderLogo from '@renderer/assets/images/providers/openai.png?url'
 import SiliconFlowProviderLogo from '@renderer/assets/images/providers/silicon.png?url'
-import ZhipuProviderLogo from '@renderer/assets/images/providers/zhipu.png?url'
 import type { MinAppType } from '@renderer/types'
 
 const logger = loggerService.withContext('Config:minapps')
@@ -123,62 +107,11 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     supportedRegions: ['CN', 'Global']
   },
   {
-    id: 'yi',
-    name: 'Wanzhi',
-    nameKey: 'minapps.wanzhi',
-    url: 'https://www.wanzhi.com/',
-    logo: WanZhiAppLogo,
-    bodered: true,
-    supportedRegions: ['CN']
-  },
-  {
-    id: 'zhipu',
-    name: 'ChatGLM',
-    nameKey: 'minapps.chatglm',
-    url: 'https://chatglm.cn/main/alltoolsdetail',
-    logo: ZhipuProviderLogo,
-    bodered: true,
-    supportedRegions: ['CN']
-  },
-  {
     id: 'moonshot',
     name: 'Kimi',
     url: 'https://kimi.moonshot.cn/',
     logo: KimiAppLogo,
     supportedRegions: ['CN', 'Global']
-  },
-  {
-    id: 'baichuan',
-    name: 'Baichuan',
-    nameKey: 'minapps.baichuan',
-    url: 'https://ying.baichuan-ai.com/chat',
-    logo: BaicuanAppLogo,
-    supportedRegions: ['CN']
-  },
-  {
-    id: 'dashscope',
-    name: 'Qwen',
-    nameKey: 'minapps.qwen',
-    url: 'https://www.qianwen.com',
-    logo: QwenModelLogo,
-    supportedRegions: ['CN']
-  },
-  {
-    id: 'stepfun',
-    name: 'Stepfun',
-    nameKey: 'minapps.stepfun',
-    url: 'https://stepfun.com',
-    logo: StepfunAppLogo,
-    bodered: true,
-    supportedRegions: ['CN']
-  },
-  {
-    id: 'doubao',
-    name: 'Doubao',
-    nameKey: 'minapps.doubao',
-    url: 'https://www.doubao.com/chat/',
-    logo: DoubaoAppLogo,
-    supportedRegions: ['CN']
   },
   {
     id: 'cici',
@@ -188,24 +121,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     supportedRegions: ['CN', 'Global']
   },
   {
-    id: 'hailuo',
-    name: 'Hailuo',
-    nameKey: 'minapps.hailuo',
-    url: 'https://hailuoai.com/',
-    logo: HailuoModelLogo,
-    bodered: true,
-    supportedRegions: ['CN']
-  },
-  {
-    id: 'minimax-agent',
-    name: 'Minimax Agent',
-    nameKey: 'minapps.minimax-agent',
-    url: 'https://agent.minimaxi.com/',
-    logo: MinimaxAgentLogo,
-    bodered: true,
-    supportedRegions: ['CN']
-  },
-  {
     id: 'minimax-agent-global',
     name: 'Minimax Agent',
     nameKey: 'minapps.minimax-global',
@@ -213,15 +128,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     logo: MinimaxAgentLogo,
     bodered: true,
     supportedRegions: ['CN', 'Global']
-  },
-  {
-    id: 'ima',
-    name: 'ima',
-    nameKey: 'minapps.ima',
-    url: 'https://ima.qq.com/',
-    logo: ImaAppLogo,
-    bodered: true,
-    supportedRegions: ['CN']
   },
   {
     id: 'groq',
@@ -257,18 +163,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     supportedRegions: ['CN', 'Global']
   },
   {
-    id: 'baidu-ai-search',
-    name: 'Baidu AI Search',
-    nameKey: 'minapps.baidu-ai-search',
-    logo: BaiduAiSearchLogo,
-    url: 'https://chat.baidu.com/',
-    bodered: true,
-    style: {
-      padding: 5
-    },
-    supportedRegions: ['CN']
-  },
-  {
     id: 'tencent-yuanbao',
     name: 'Tencent Yuanbao',
     nameKey: 'minapps.tencent-yuanbao',
@@ -276,22 +170,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     url: 'https://yuanbao.tencent.com/chat',
     bodered: true,
     supportedRegions: ['CN', 'Global']
-  },
-  {
-    id: 'sensetime-chat',
-    name: 'Sensechat',
-    nameKey: 'minapps.sensechat',
-    logo: SensetimeAppLogo,
-    url: 'https://chat.sensetime.com/wb/chat',
-    bodered: true,
-    supportedRegions: ['CN']
-  },
-  {
-    id: 'spark-desk',
-    name: 'SparkDesk',
-    logo: SparkDeskAppLogo,
-    url: 'https://xinghuo.xfyun.cn/desk',
-    supportedRegions: ['CN']
   },
   {
     id: 'metaso',
@@ -323,15 +201,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     supportedRegions: ['CN', 'Global']
   },
   {
-    id: 'tiangong-ai',
-    name: 'Tiangong AI',
-    nameKey: 'minapps.tiangong-ai',
-    logo: TiangongAiLogo,
-    url: 'https://www.tiangong.cn/',
-    bodered: true,
-    supportedRegions: ['CN']
-  },
-  {
     id: 'Felo',
     name: 'Felo',
     logo: FeloAppLogo,
@@ -353,15 +222,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     url: 'https://bolt.new/',
     bodered: true,
     supportedRegions: ['CN', 'Global']
-  },
-  {
-    id: 'nm',
-    name: 'Nami AI',
-    nameKey: 'minapps.nami-ai',
-    logo: NamiAiLogo,
-    url: 'https://bot.n.cn/',
-    bodered: true,
-    supportedRegions: ['CN']
   },
   {
     id: 'thinkany',
@@ -435,15 +295,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     supportedRegions: ['CN', 'Global']
   },
   {
-    id: 'xiaoyi',
-    name: 'Xiaoyi',
-    nameKey: 'minapps.xiaoyi',
-    logo: XiaoYiAppLogo,
-    url: 'https://xiaoyi.huawei.com/chat/',
-    bodered: true,
-    supportedRegions: ['CN']
-  },
-  {
     id: 'notebooklm',
     name: 'NotebookLM',
     logo: NotebookLMAppLogo,
@@ -468,15 +319,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
       padding: 5
     },
     supportedRegions: ['CN', 'Global']
-  },
-  {
-    id: 'wpslingxi',
-    name: 'WPS AI',
-    nameKey: 'minapps.wps-copilot',
-    logo: WPSLingXiLogo,
-    url: 'https://copilot.wps.cn/',
-    bodered: true,
-    supportedRegions: ['CN']
   },
   {
     id: 'lechat',
@@ -516,15 +358,6 @@ const ORIGIN_DEFAULT_MIN_APPS: MinAppType[] = [
     logo: YouLogo,
     url: 'https://you.com/',
     supportedRegions: ['CN', 'Global']
-  },
-  {
-    id: 'zhihu',
-    name: 'Zhihu Zhida',
-    nameKey: 'minapps.zhihu',
-    logo: ZhihuAppLogo,
-    url: 'https://zhida.zhihu.com/',
-    bodered: true,
-    supportedRegions: ['CN']
   },
   {
     id: 'dangbei',

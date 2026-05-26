@@ -347,7 +347,7 @@ export type PaintingParams = {
   providerId?: string
 }
 
-export type PaintingProvider = 'zhipu' | 'aihubmix' | 'silicon' | 'dmxapi' | 'new-api' | 'ovms' | 'cherryin' | 'ppio'
+export type PaintingProvider = 'aihubmix' | 'dmxapi' | 'new-api' | 'ovms' | 'cherryin' | 'ppio'
 
 export interface Painting extends PaintingParams {
   model?: string
@@ -441,14 +441,6 @@ export interface DmxapiPainting extends PaintingParams {
   extend_params?: Record<string, unknown>
 }
 
-export interface TokenFluxPainting extends PaintingParams {
-  generationId?: string
-  model?: string
-  prompt?: string
-  inputParams?: Record<string, any>
-  status?: 'starting' | 'processing' | 'succeeded' | 'failed' | 'cancelled'
-}
-
 export interface OvmsPainting extends PaintingParams {
   model?: string
   prompt?: string
@@ -478,26 +470,13 @@ export interface PpioPainting extends PaintingParams {
 }
 
 export type PaintingAction = Partial<
-  GeneratePainting &
-    RemixPainting &
-    EditPainting &
-    ScalePainting &
-    DmxapiPainting &
-    TokenFluxPainting &
-    OvmsPainting &
-    PpioPainting
+  GeneratePainting & RemixPainting & EditPainting & ScalePainting & DmxapiPainting & OvmsPainting & PpioPainting
 > &
   PaintingParams
 
 export interface PaintingsState {
-  // SiliconFlow
-  siliconflow_paintings: Painting[]
   // DMXAPI
   dmxapi_paintings: DmxapiPainting[]
-  // TokenFlux
-  tokenflux_paintings: TokenFluxPainting[]
-  // Zhipu
-  zhipu_paintings: Painting[]
   // Aihubmix
   aihubmix_image_generate: Partial<GeneratePainting> & PaintingParams[]
   aihubmix_image_remix: Partial<RemixPainting> & PaintingParams[]
