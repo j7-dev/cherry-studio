@@ -30,7 +30,7 @@ const initialState: ShortcutsState = {
       key: 'show_settings',
       shortcut: ['CommandOrControl', ','],
       editable: false,
-      enabled: true,
+      enabled: false,
       system: true
     },
     {

@@ -3653,6 +3653,23 @@ const migrateConfig = {
       logger.error('migrate 212 error', error as Error)
       return state
     }
+  },
+  '213': (state: RootState) => {
+    try {
+      if (state.shortcuts?.shortcuts) {
+        state.shortcuts.shortcuts = state.shortcuts.shortcuts.map((s) =>
+          s.key === 'show_settings' ? { ...s, enabled: false } : s
+        )
+      }
+
+      logger.info(
+        'migrate 213 success: disabled show_settings shortcut by default (Ctrl+, conflicts with CJK comma input)'
+      )
+      return state
+    } catch (error) {
+      logger.error('migrate 213 error', error as Error)
+      return state
+    }
   }
 }
 
