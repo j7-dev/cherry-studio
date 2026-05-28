@@ -75,17 +75,15 @@ export function useSettings() {
 
     setAutoCheckUpdate(isAutoUpdate: boolean) {
       dispatch(_setAutoCheckUpdate(isAutoUpdate))
-      void window.api.setAutoUpdate(isAutoUpdate)
+      // j7 fork slim-down: AppUpdater removed; Redux state kept for v2 compat
     },
 
     setTestPlan(isTestPlan: boolean) {
       dispatch(_setTestPlan(isTestPlan))
-      void window.api.setTestPlan(isTestPlan)
     },
 
     setTestChannel(channel: UpgradeChannel) {
       dispatch(_setTestChannel(channel))
-      void window.api.setTestChannel(channel)
     },
 
     setTheme(theme: ThemeMode) {

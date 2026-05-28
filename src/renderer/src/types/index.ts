@@ -816,12 +816,9 @@ export const BuiltinMCPServerNames = {
   mcpAutoInstall: '@cherry/mcp-auto-install',
   memory: '@cherry/memory',
   sequentialThinking: '@cherry/sequentialthinking',
-  braveSearch: '@cherry/brave-search',
   fetch: '@cherry/fetch',
   filesystem: '@cherry/filesystem',
-  difyKnowledge: '@cherry/dify-knowledge',
   python: '@cherry/python',
-  didiMCP: '@cherry/didi-mcp',
   browser: '@cherry/browser',
   nowledgeMem: '@cherry/nowledge-mem',
   hub: '@cherry/hub'

@@ -8,13 +8,12 @@ import KnowledgeQueue from '@renderer/queue/KnowledgeQueue'
 import MemoryService from '@renderer/services/MemoryService'
 import { handleSaveData, useAppDispatch, useAppSelector } from '@renderer/store'
 import { selectMemoryConfig } from '@renderer/store/memory'
-import { setAvatar, setFilesPath, setResourcesPath, setUpdateState } from '@renderer/store/runtime'
+import { setAvatar, setFilesPath, setResourcesPath } from '@renderer/store/runtime'
 import {
   type ToolPermissionRequestPayload,
   type ToolPermissionResultPayload,
   toolPermissionsActions
 } from '@renderer/store/toolPermissions'
-import { delay, runAsyncFunction } from '@renderer/utils'
 import { checkDataLimit } from '@renderer/utils'
 import { sendToolApprovalNotification } from '@renderer/utils/userConfirmation'
 import { defaultLanguage } from '@shared/config/constant'
@@ -27,23 +26,13 @@ import { useDefaultModel } from './useAssistant'
 import useFullScreenNotice from './useFullScreenNotice'
 import { useRuntime } from './useRuntime'
 import { useNavbarPosition, useSettings } from './useSettings'
-import useUpdateHandler from './useUpdateHandler'
 
 const logger = loggerService.withContext('useAppInit')
 
 export function useAppInit() {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
-  const {
-    proxyUrl,
-    proxyBypassRules,
-    language,
-    windowStyle,
-    autoCheckUpdate,
-    proxyMode,
-    customCss,
-    enableDataCollection
-  } = useSettings()
+  const { proxyUrl, proxyBypassRules, language, windowStyle, proxyMode, customCss } = useSettings()
   const { isLeftNavbar } = useNavbarPosition()
   const { minappShow } = useRuntime()
   const { setDefaultModel, setQuickModel, setTranslateModel } = useDefaultModel()
@@ -74,40 +63,11 @@ export function useAppInit() {
     })
   }, [])
 
-  useUpdateHandler()
   useFullScreenNotice()
 
   useEffect(() => {
     avatar?.value && dispatch(setAvatar(avatar.value))
   }, [avatar, dispatch])
-
-  useEffect(() => {
-    const checkForUpdates = async () => {
-      const { isPackaged } = await window.api.getAppInfo()
-
-      if (!isPackaged || !autoCheckUpdate) {
-        return
-      }
-
-      const { updateInfo } = await window.api.checkForUpdate()
-      dispatch(setUpdateState({ info: updateInfo }))
-    }
-
-    // Initial check with delay
-    void runAsyncFunction(async () => {
-      const { isPackaged } = await window.api.getAppInfo()
-      if (isPackaged && autoCheckUpdate) {
-        await delay(2)
-        await checkForUpdates()
-      }
-    })
-
-    // Set up 4-hour interval check
-    const FOUR_HOURS = 4 * 60 * 60 * 1000
-    const intervalId = setInterval(checkForUpdates, FOUR_HOURS)
-
-    return () => clearInterval(intervalId)
-  }, [dispatch, autoCheckUpdate])
 
   useEffect(() => {
     if (proxyMode === 'system') {
@@ -263,10 +223,6 @@ export function useAppInit() {
 
     return () => removeListeners.forEach((removeListener) => removeListener())
   }, [dispatch, t])
-
-  useEffect(() => {
-    void window.api.config.set('enableDataCollection', enableDataCollection)
-  }, [enableDataCollection])
 
   // Update memory service configuration when it changes
   useEffect(() => {

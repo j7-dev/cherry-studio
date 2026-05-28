@@ -7,7 +7,6 @@ import path from 'node:path'
 
 import { loggerService } from '@logger'
 import { isWin } from '@main/constant'
-import { isUserInChina } from '@main/utils/ipService'
 import { crossPlatformSpawn, findExecutableInEnv, getBinaryPath, runInstallScript } from '@main/utils/process'
 import getShellEnv, { refreshShellEnv } from '@main/utils/shell-env'
 import type { OperationResult } from '@shared/config/types'
@@ -260,17 +259,8 @@ class OpenClawService {
    */
   public async install(): Promise<OperationResult> {
     try {
-      this.sendInstallProgress('Checking download source...')
-      const useMirror = await isUserInChina()
-      const extraEnv: Record<string, string> = {}
-      if (useMirror) {
-        extraEnv.OPENCLAW_USE_MIRROR = '1'
-        logger.info('Using gitcode mirror for OpenClaw download')
-        this.sendInstallProgress('Using mirror source for download...')
-      }
-
       this.sendInstallProgress('Downloading and installing OpenClaw...')
-      await runInstallScript('install-openclaw.js', extraEnv)
+      await runInstallScript('install-openclaw.js')
 
       await this.linkBinary()
 

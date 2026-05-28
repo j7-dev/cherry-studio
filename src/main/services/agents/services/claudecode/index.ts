@@ -22,7 +22,6 @@ import { loggerService } from '@logger'
 import { config as apiConfigService } from '@main/apiServer/config'
 import { validateModelId } from '@main/apiServer/utils'
 import { isWin } from '@main/constant'
-import AssistantServer from '@main/mcpServers/assistant'
 import ClawServer from '@main/mcpServers/claw'
 import SkillsServer from '@main/mcpServers/skills'
 import WorkspaceMemoryServer from '@main/mcpServers/workspaceMemory'
@@ -641,30 +640,6 @@ class ClaudeCodeService implements AgentServiceInterface {
       }
 
       logger.debug('Soul Mode: injected claw MCP server', {
-        agentId: session.agent_id,
-        totalMcpServers: Object.keys(options.mcpServers).length
-      })
-    }
-
-    // Cherry Assistant: inject navigate + diagnose MCP server
-    if (isAssistant) {
-      const assistantServer = new AssistantServer()
-      options.mcpServers.assistant = { type: 'sdk', name: 'assistant', instance: assistantServer.mcpServer }
-
-      // Auto-approve assistant MCP tools at both layers (see skills/memory
-      // above for the SDK-glob vs canUseTool-exact-match rationale).
-      autoAllowTools.add('mcp__assistant__navigate')
-      autoAllowTools.add('mcp__assistant__diagnose')
-      if (Array.isArray(options.allowedTools) && options.allowedTools.length > 0) {
-        if (!options.allowedTools.includes('mcp__assistant__*')) {
-          options.allowedTools = [...options.allowedTools, 'mcp__assistant__*']
-        }
-      } else {
-        // When allowed_tools is empty/undefined, set it so assistant MCP tools are auto-approved
-        options.allowedTools = ['mcp__assistant__*']
-      }
-
-      logger.debug('Cherry Assistant: injected assistant MCP server', {
         agentId: session.agent_id,
         totalMcpServers: Object.keys(options.mcpServers).length
       })

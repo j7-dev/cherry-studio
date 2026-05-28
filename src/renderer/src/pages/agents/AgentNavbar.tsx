@@ -13,7 +13,6 @@ import { t } from 'i18next'
 import { Menu, PanelLeftClose, PanelRightClose, Search } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 
-import UpdateAppButton from '../home/components/UpdateAppButton'
 import AgentSidePanelDrawer from './components/AgentSidePanelDrawer'
 
 const AgentNavbar = () => {
@@ -81,7 +80,6 @@ const AgentNavbar = () => {
         }}
         className="agent-navbar-right">
         <HStack alignItems="center" gap={6}>
-          <UpdateAppButton />
           <Tooltip title={t('chat.assistant.search.placeholder')} mouseEnterDelay={0.8}>
             <NavbarIcon className="max-[1000px]:hidden" onClick={() => SearchPopup.show()}>
               <Search size={18} />

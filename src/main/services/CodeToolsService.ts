@@ -5,7 +5,6 @@ import path from 'node:path'
 import { loggerService } from '@logger'
 import { isMac, isWin } from '@main/constant'
 import { removeEnvProxy } from '@main/utils'
-import { isUserInChina } from '@main/utils/ipService'
 import { findCommandInShellEnv, getBinaryName, getBinaryPath, isBinaryExists } from '@main/utils/process'
 import getShellEnv from '@main/utils/shell-env'
 import type { TerminalConfig, TerminalConfigWithCommand } from '@shared/config/constant'
@@ -799,20 +798,8 @@ class CodeToolsService {
   /**
    * Get npm registry URL based on user location
    */
-  private async getNpmRegistryUrl(): Promise<string> {
-    try {
-      const inChina = await isUserInChina()
-      if (inChina) {
-        logger.info('User in China, using Taobao npm mirror')
-        return 'https://registry.npmmirror.com'
-      } else {
-        logger.info('User not in China, using default npm mirror')
-        return 'https://registry.npmjs.org'
-      }
-    } catch (error) {
-      logger.warn('Failed to detect user location, using default npm mirror')
-      return 'https://registry.npmjs.org'
-    }
+  private getNpmRegistryUrl(): string {
+    return 'https://registry.npmjs.org'
   }
 
   /**

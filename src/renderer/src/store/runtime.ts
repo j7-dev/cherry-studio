@@ -18,8 +18,6 @@ import type { PayloadAction } from '@reduxjs/toolkit'
 import { createSlice } from '@reduxjs/toolkit'
 import { AppLogo, UserAvatar } from '@renderer/config/env'
 import type { MinAppType, Topic, WebSearchStatus } from '@renderer/types'
-import type { UpdateInfo } from 'builder-util-runtime'
-
 export interface ChatState {
   isMultiSelectMode: boolean
   selectedMessageIds: string[]
@@ -40,7 +38,7 @@ export interface WebSearchState {
 }
 
 export interface UpdateState {
-  info: UpdateInfo | null
+  info: Record<string, any> | null
   checking: boolean
   downloading: boolean
   downloaded: boolean

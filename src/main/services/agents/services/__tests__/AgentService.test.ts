@@ -90,16 +90,14 @@ describe('AgentService built-in agent lifecycle', () => {
 
   it('skips recreating a built-in agent that was soft-deleted by the user', async () => {
     const database = {
-      select: vi.fn(() =>
-        createSelectQuery([{ id: 'cherry-assistant-default', deleted_at: '2026-04-15T00:00:00.000Z' }])
-      )
+      select: vi.fn(() => createSelectQuery([{ id: 'cherry-claw-default', deleted_at: '2026-04-15T00:00:00.000Z' }]))
     }
 
     vi.spyOn(service as never, 'getDatabase').mockResolvedValue(database as never)
 
     const result = await service.initBuiltinAgent({
-      id: 'cherry-assistant-default',
-      builtinRole: 'assistant',
+      id: 'cherry-claw-default',
+      builtinRole: 'claw',
       provisionWorkspace: vi.fn()
     })
 

@@ -1,5 +1,4 @@
 import { loggerService } from '@logger'
-import { getIpCountry } from '@main/utils/ipService'
 import { loadOcrImage } from '@main/utils/ocr'
 import { MB } from '@shared/config/constant'
 import type { ImageFileMetadata, OcrResult, OcrTesseractConfig, SupportedOcrFile } from '@types'
@@ -19,10 +18,6 @@ const logger = loggerService.withContext('TesseractService')
 // config
 const MB_SIZE_THRESHOLD = 50
 const defaultLangs = ['chi_sim', 'chi_tra', 'eng'] satisfies LanguageCode[]
-enum TesseractLangsDownloadUrl {
-  CN = 'https://gitcode.com/beyondkmp/tessdata-best/releases/download/1.0.0/'
-}
-
 export class TesseractService extends OcrBaseService {
   private worker: Tesseract.Worker | null = null
   private previousLangs: OcrTesseractConfig['langs']
@@ -88,9 +83,8 @@ export class TesseractService extends OcrBaseService {
     return this.imageOcr(file, options)
   }
 
-  private async _getLangPath(): Promise<string> {
-    const country = await getIpCountry()
-    return country.toLowerCase() === 'cn' ? TesseractLangsDownloadUrl.CN : ''
+  private _getLangPath(): string {
+    return ''
   }
 
   private async _getCacheDir(): Promise<string> {

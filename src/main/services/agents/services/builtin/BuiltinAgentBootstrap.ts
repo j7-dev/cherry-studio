@@ -2,7 +2,7 @@
  * BuiltinAgentBootstrap
  *
  * Encapsulates all startup initialization logic for built-in skills and agents
- * (CherryClaw, Cherry Assistant, etc.). Keeps business details out of
+ * (CherryClaw, etc.). Keeps business details out of
  * the main entry point (`src/main/index.ts`).
  */
 import { loggerService } from '@logger'
@@ -12,8 +12,7 @@ import type { BuiltinAgentInitResult } from '../AgentService'
 import { agentService } from '../AgentService'
 import { schedulerService } from '../SchedulerService'
 import { sessionService } from '../SessionService'
-import { CHERRY_ASSISTANT_AGENT_ID, CHERRY_CLAW_AGENT_ID } from './BuiltinAgentIds'
-import { provisionBuiltinAgent } from './BuiltinAgentProvisioner'
+import { CHERRY_CLAW_AGENT_ID } from './BuiltinAgentIds'
 
 const logger = loggerService.withContext('BuiltinAgentBootstrap')
 const RETRY_DELAYS_MS = [5000, 15000, 30000]
@@ -26,6 +25,8 @@ const retryTimers = new Map<string, NodeJS.Timeout>()
  * Skills are installed first (shared dependency). Agent inits run in parallel
  * since they operate on different rows and don't conflict.
  */
+const REMOVED_BUILTIN_AGENT_IDS = ['cherry-assistant-default']
+
 export async function bootstrapBuiltinAgents(): Promise<void> {
   try {
     await installBuiltinSkills()
@@ -33,7 +34,17 @@ export async function bootstrapBuiltinAgents(): Promise<void> {
     logger.error('Failed to install built-in skills', error as Error)
   }
 
-  await Promise.all([initCherryClaw(), initCherryAssistant()])
+  // Purge builtin agents that were removed from codebase but still persist in DB
+  for (const staleId of REMOVED_BUILTIN_AGENT_IDS) {
+    try {
+      await agentService.deleteAgent(staleId)
+      logger.info(`Purged removed builtin agent: ${staleId}`)
+    } catch {
+      // Agent may already be deleted or not exist — ignore
+    }
+  }
+
+  await Promise.all([initCherryClaw()])
 }
 
 function clearRetry(agentId: string): void {
@@ -113,22 +124,5 @@ async function initCherryClaw(): Promise<void> {
     })
   } catch (error) {
     logger.warn('Failed to init CherryClaw agent:', error as Error)
-  }
-}
-
-// ── Cherry Assistant ────────────────────────────────────────────────
-
-export { CHERRY_ASSISTANT_AGENT_ID }
-
-async function initCherryAssistant(): Promise<void> {
-  try {
-    const result = await agentService.initBuiltinAgent({
-      id: CHERRY_ASSISTANT_AGENT_ID,
-      builtinRole: 'assistant',
-      provisionWorkspace: provisionBuiltinAgent
-    })
-    await handleInitResult(CHERRY_ASSISTANT_AGENT_ID, 'Cherry Assistant', result, initCherryAssistant)
-  } catch (error) {
-    logger.warn('Failed to init Cherry Assistant agent:', error as Error)
   }
 }
