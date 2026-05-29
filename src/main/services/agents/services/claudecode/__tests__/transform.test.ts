@@ -1,5 +1,6 @@
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import { describe, expect, it } from 'vitest'
+import { loggerService } from '@logger'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ClaudeStreamState, stripLocalCommandTags, transformSDKMessageToStreamParts } from '../transform'
 
@@ -567,5 +568,162 @@ describe('Claude → AiSDK transform', () => {
     >
     expect(finish.usage).toMatchObject({ inputTokens: 3, outputTokens: 7, totalTokens: 10 })
     expect(finish.finishReason).toBe('stop')
+  })
+})
+
+describe('Phase 0 observability', () => {
+  let errorSpy: ReturnType<typeof vi.spyOn>
+  let debugSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    errorSpy = vi.spyOn(loggerService, 'error')
+    debugSpy = vi.spyOn(loggerService, 'debug')
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('handleResultMessage error branch: enriches chunk with scalar signals and contains leaks', () => {
+    const state = new ClaudeStreamState({ agentSessionId: 'session-err' })
+    const usage = { input_tokens: 12, output_tokens: 34 }
+    const message = {
+      type: 'result',
+      subtype: 'error_max_turns',
+      terminal_reason: 'max_turns',
+      errors: ['secret-ish detail'],
+      permission_denials: [],
+      num_turns: 3,
+      duration_ms: 1234,
+      total_cost_usd: 0.0042,
+      usage,
+      session_id: 'session-err',
+      uuid: uuid(100),
+      is_error: true,
+      duration_api_ms: 1000,
+      stop_reason: null,
+      modelUsage: {}
+    } as unknown as SDKMessage
+
+    const chunks = transformSDKMessageToStreamParts(message, state)
+
+    // Exactly ONE chunk of type 'error'.
+    expect(chunks).toHaveLength(1)
+    const chunk = chunks[0] as Extract<(typeof chunks)[number], { type: 'error' }>
+    expect(chunk.type).toBe('error')
+
+    // Enrichment: scalar/enum signals present on chunk.error.
+    const error = chunk.error as Record<string, unknown>
+    expect(error.terminal_reason).toBe('max_turns')
+    expect(error.subtype).toBe('error_max_turns')
+    expect(error.errors_count).toBe(1)
+    expect(error.num_turns).toBe(3)
+    expect(error.message).toBe('error_max_turns (max_turns): failed after 3 turns')
+    expect(error.duration_ms).toBe(1234)
+    expect(error.total_cost_usd).toBe(0.0042)
+    expect(error.usage).toEqual(usage)
+
+    // LEAK-CONTAINMENT REGRESSION LOCK: no raw strings/payloads reach the renderer-bound chunk.
+    expect(error.errors).toBeUndefined()
+    expect(error.raw).toBeUndefined()
+    expect((chunk as Record<string, unknown>).providerMetadata).toBeUndefined()
+
+    // logger.error: scalar signals only, NO errors/raw keys.
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    const errorCall = errorSpy.mock.calls[0]
+    expect(errorCall[0]).toBe('Agent result error')
+    const errorMeta = errorCall[1] as Record<string, unknown>
+    expect(errorMeta.errors_count).toBe(1)
+    expect(errorMeta).not.toHaveProperty('errors')
+    expect(errorMeta).not.toHaveProperty('raw')
+
+    // logger.debug: full errors array only at debug level.
+    expect(debugSpy).toHaveBeenCalledTimes(1)
+    const debugCall = debugSpy.mock.calls[0]
+    expect(debugCall[0]).toBe('Agent result error details')
+    expect((debugCall[1] as Record<string, unknown>).errors).toEqual(['secret-ish detail'])
+  })
+
+  it('handleResultMessage success branch: still emits finish with providerMetadata (unchanged)', () => {
+    const state = new ClaudeStreamState({ agentSessionId: 'session-ok' })
+    const usage = { input_tokens: 5, output_tokens: 7 }
+    const message = {
+      type: 'result',
+      subtype: 'success',
+      result: 'done',
+      num_turns: 1,
+      duration_ms: 500,
+      duration_api_ms: 400,
+      total_cost_usd: 0.001,
+      usage,
+      session_id: 'session-ok',
+      uuid: uuid(101),
+      is_error: false,
+      stop_reason: null,
+      modelUsage: {},
+      permission_denials: []
+    } as unknown as SDKMessage
+
+    const chunks = transformSDKMessageToStreamParts(message, state)
+
+    expect(chunks).toHaveLength(1)
+    const finish = chunks[0] as Record<string, unknown>
+    expect(finish.type).toBe('finish')
+    const providerMetadata = finish.providerMetadata as Record<string, unknown>
+    expect(providerMetadata.raw).toBeDefined()
+    expect(providerMetadata.usage).toEqual(usage)
+    expect(providerMetadata.durationMs).toBe(500)
+    expect(providerMetadata.costUsd).toBe(0.001)
+  })
+
+  it('handleSystemMessage unknown subtype: emits zero chunks and logs once at debug', () => {
+    const state = new ClaudeStreamState({ agentSessionId: 's' })
+    const message = {
+      type: 'system',
+      subtype: 'hook_started',
+      hook_event: 'Stop',
+      hook_name: 'x',
+      session_id: 's',
+      uuid: uuid(102)
+    } as unknown as SDKMessage
+
+    const chunks = transformSDKMessageToStreamParts(message, state)
+
+    expect(chunks).toHaveLength(0)
+    expect(debugSpy).toHaveBeenCalledTimes(1)
+    expect(debugSpy).toHaveBeenCalledWith('System message (unhandled subtype)', {
+      subtype: 'hook_started',
+      hook_event: 'Stop',
+      hook_name: 'x',
+      outcome: undefined
+    })
+  })
+
+  it('handleSystemMessage known subtypes unaffected: init -> start + raw, compact_boundary -> raw', () => {
+    const initState = new ClaudeStreamState({ agentSessionId: 's' })
+    const initMessage = {
+      type: 'system',
+      subtype: 'init',
+      session_id: 's',
+      slash_commands: [],
+      tools: [],
+      uuid: uuid(103)
+    } as unknown as SDKMessage
+
+    const initChunks = transformSDKMessageToStreamParts(initMessage, initState)
+    expect(initChunks.map((c) => c.type)).toEqual(['start', 'raw'])
+    expect(debugSpy).not.toHaveBeenCalled()
+
+    const compactState = new ClaudeStreamState({ agentSessionId: 's' })
+    const compactMessage = {
+      type: 'system',
+      subtype: 'compact_boundary',
+      session_id: 's',
+      uuid: uuid(104)
+    } as unknown as SDKMessage
+
+    const compactChunks = transformSDKMessageToStreamParts(compactMessage, compactState)
+    expect(compactChunks.map((c) => c.type)).toEqual(['raw'])
+    expect(debugSpy).not.toHaveBeenCalled()
   })
 })

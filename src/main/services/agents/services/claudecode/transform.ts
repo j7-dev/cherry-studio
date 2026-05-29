@@ -730,6 +730,17 @@ function handleSystemMessage(message: Extract<SDKMessage, { type: 'system' }>): 
         raw: message
       }
     })
+  } else {
+    // Phase 0 observability: surface previously-dropped system subtypes
+    // (hook_started/progress/response, status, session_state_changed, etc.).
+    // hook_event carries the actual HookEvent name. DO NOT log stdout/stderr/output (leak).
+    const m = message as Record<string, unknown>
+    logger.debug('System message (unhandled subtype)', {
+      subtype: message.subtype,
+      hook_event: m.hook_event,
+      hook_name: m.hook_name,
+      outcome: m.outcome
+    })
   }
   return chunks
 }
@@ -757,10 +768,46 @@ function handleResultMessage(message: Extract<SDKMessage, { type: 'result' }>): 
       }
     } as AgentStreamPart)
   } else {
+    const {
+      subtype,
+      terminal_reason,
+      errors,
+      permission_denials,
+      num_turns,
+      duration_ms,
+      total_cost_usd,
+      usage,
+      session_id
+    } = message
+
+    // LOG: detail at error level, but NO raw/errors[] strings (secret-leak containment).
+    logger.error('Agent result error', {
+      subtype,
+      terminal_reason,
+      errors_count: errors?.length ?? 0,
+      permission_denials_count: permission_denials?.length ?? 0,
+      num_turns,
+      duration_ms,
+      total_cost_usd,
+      session_id
+    })
+    if (errors?.length) {
+      logger.debug('Agent result error details', { session_id, errors }) // full errors only at debug
+    }
+
+    // RENDERER-BOUND CHUNK: scalar/enum signals only — no raw, no errors[] strings.
     chunks.push({
       type: 'error',
       error: {
-        message: `${message.subtype}: Process failed after ${message.num_turns} turns`
+        message: `${subtype}${terminal_reason ? ` (${terminal_reason})` : ''}: failed after ${num_turns} turns`,
+        subtype,
+        terminal_reason,
+        errors_count: errors?.length ?? 0,
+        permission_denials_count: permission_denials?.length ?? 0,
+        num_turns,
+        duration_ms,
+        total_cost_usd,
+        usage
       }
     } as AgentStreamPart)
   }

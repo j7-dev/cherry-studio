@@ -535,6 +535,7 @@ class ClaudeCodeService implements AgentServiceInterface {
       // Built-in agents skip CLAUDE.md loading to save tokens
       settingSources: builtinRole ? [] : ['project', 'local'],
       includePartialMessages: true,
+      includeHookEvents: true, // Phase 0 observability: emit hook_started/progress/response system messages
       permissionMode: session.configuration?.permission_mode,
       maxTurns: session.configuration?.max_turns,
       allowedTools: session.allowed_tools,
