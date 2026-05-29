@@ -58,7 +58,6 @@ import { channelService } from '../ChannelService'
 import { PromptBuilder } from '../cherryclaw/prompt'
 import { sessionService } from '../SessionService'
 import { buildNamespacedToolCallId } from './claude-stream-state'
-import { buildObserveHooks } from './observe-hooks'
 import { promptForToolApproval } from './tool-permissions'
 import { ClaudeStreamState, transformSDKMessageToStreamParts } from './transform'
 import { with1mContextSuffix } from './utils'
@@ -536,7 +535,9 @@ class ClaudeCodeService implements AgentServiceInterface {
       // Built-in agents skip CLAUDE.md loading to save tokens
       settingSources: builtinRole ? [] : ['project', 'local'],
       includePartialMessages: true,
-      // kept for forward-compat; verified 2026-05-29 spike NOT to emit hook_* in this SDK version — hook observability is via the registered callbacks below
+      // forward-compat only; verified (2026-05-29 spike) NOT to emit hook_* in this SDK version.
+      // Observe-hook callbacks were REMOVED: registering extra hooks raced stream teardown and
+      // threw "Stream closed" in the SDK's hook-result delivery, corrupting otherwise-fine results.
       includeHookEvents: true,
       permissionMode: session.configuration?.permission_mode,
       maxTurns: session.configuration?.max_turns,
@@ -544,9 +545,6 @@ class ClaudeCodeService implements AgentServiceInterface {
       plugins,
       canUseTool,
       hooks: {
-        // Observe-only no-op callbacks for hook-firing visibility (see observe-hooks.ts).
-        // PreToolUse is listed LAST so the real matcher is never overwritten by the spread.
-        ...buildObserveHooks(logger),
         PreToolUse: [
           {
             hooks: [rtkRewriteHook, preToolUseHook]

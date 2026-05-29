@@ -272,3 +272,16 @@ Add typecheck-safe observe callbacks for candidate events to `index.ts` `options
 Events (high-signal, excluding already-hooked PreToolUse): PostToolUse, PostToolUseFailure, Stop, StopFailure, SubagentStart, SubagentStop, PreCompact, PostCompact, UserPromptSubmit, SessionStart, SessionEnd, Notification.
 
 Keep `includeHookEvents: true` but correct its comment (verified NOT to emit hook events in this SDK version). The `handleSystemMessage` catch-all stays as defensive logging.
+
+## WI-2 REVERTED — observe callbacks removed (2026-05-29)
+
+Live agent task (gemma4:31b-cloud / ollama cloud) failed with:
+`AI_ProviderSpecificError: Error in hook callback hook_10: Error: Stream closed` … `Claude Code returned an error result: API Error: Content block not found`.
+
+Root cause (two layers, confirmed via WI-1 result logging):
+1. **Primary (upstream, not ours):** the backend produced `API Error: Content block not found` (content-block protocol mismatch, intermittent — same model succeeded on 05/28), which closed the SDK↔CLI stream.
+2. **Secondary (the observe hooks):** a registered observe callback (hook_10) fired during teardown; the SDK's hook-result delivery (`sendRequest`) then hit the already-closed stream and threw `Stream closed`, which surfaced as a fatal `AI_ProviderSpecificError` and OBSCURED the real error. Worse, this race can fire at the normal end of a SUCCESSFUL task too → turning success into error.
+
+**Decision: observe-hook registration removed entirely** (deleted `observe-hooks.ts` + test; removed the `...buildObserveHooks(logger)` spread from `options.hooks`). They were spike instrumentation only — the WI-3 findings above already stand. WI-1 (transform error enrichment) and `includeHookEvents`/catch-all stay (both safe; WI-1 is what diagnosed this).
+
+**Lesson:** registering additional SDK hook callbacks is NOT a safe no-op — the result-delivery races stream teardown. Any future hook-based observability must tolerate (or avoid) post-close delivery; the SDK does not isolate hook-callback failures from the main result.
