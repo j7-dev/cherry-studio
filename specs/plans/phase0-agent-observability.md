@@ -240,3 +240,35 @@ Retry/resume; error-classification policy; ACTIVE (blocking) hooks (`decision:'b
 **Rollback:** single-commit `git revert <sha>` or drop `refactor/agent`. No data/schema/IPC migration to unwind.
 
 **Runtime-only unknown (resolved by WI-3 Step 0, not assumed):** whether `includeHookEvents` emits `hook_*` for hook events with no registered JS callback. Docstring says yes; Step 0 confirms before relying, with no-op-callback fallback fully specified.
+
+---
+
+## WI-3 SPIKE RESULTS — empirical (2026-05-29, ollama + LiteLLM proxy)
+
+**Setup:** standalone SDK harness driving the real `@anthropic-ai/claude-agent-sdk` `query()` against a LiteLLM proxy (`/v1/messages` → ollama `gemma4:e4b`), `includeHookEvents: true`, `settingSources: []`, `permissionMode: 'bypassPermissions'`. Runs: (1) plain text turn, (2) Bash-tool turn. NOTE: ollama/gemma is a fidelity LOWER BOUND, but hook firing is SDK/CLI-orchestrated (model-independent), so the MECHANISM findings are trustworthy.
+
+### Observed (via registered no-op callbacks)
+| HookEvent | Fired? | Mechanism |
+|---|---|---|
+| UserPromptSubmit | ✅ yes | callback |
+| PreToolUse (Bash) | ✅ yes | callback |
+| PostToolUse (Bash) | ✅ yes | callback |
+| Stop | ✅ yes | callback |
+| SessionStart | ❌ NOT observed (contradicts docstring "always emitted") | — |
+| `includeHookEvents` `hook_*` system messages | ❌ ZERO emitted (with AND without callbacks) | — |
+| PostToolUseFailure / StopFailure / SubagentStart / SubagentStop / PreCompact / PostCompact / SessionEnd / Notification | not exercised (gemma spawned no subagent, no compaction, short run) | — |
+
+### DECISIVE FINDINGS (override earlier assumptions)
+1. **`includeHookEvents: true` emits NOTHING hook-related** in headless `query()` streaming mode — no `hook_started/progress/response` system messages, with or without registered callbacks. → WI-2's original Change A + Change B deliver **ZERO hook observability** (the "dead observability that looks healthy" anti-pattern). The committed catch-all only logged `init` in the live run (no `status` either).
+2. **The ONLY working hook mechanism is REGISTERED CALLBACKS.** A no-op callback that runs == the event fired.
+3. **SessionStart "always emitted" (docstring) is FALSE** empirically (did not fire with `settingSources: []`).
+
+→ **WI-2 REVISED below. Committed Change A/B stay (harmless; catch-all still defensible for any future non-hook subtype), but they are NOT the hook mechanism — the false comment on `includeHookEvents` must be corrected.**
+
+## WI-2 (REVISED) — register no-op observe callbacks
+
+Add typecheck-safe observe callbacks for candidate events to `index.ts` `options.hooks`, WITHOUT touching the existing `PreToolUse` array. Callback reads ONLY `input.hook_event_name` (discriminant, on every HookInput) + `input.session_id` (on BaseHookInput) → no TS2339; returns `{}` (verified no-op: live spike runs completed `success` with Stop/UserPromptSubmit callbacks returning `{}`).
+
+Events (high-signal, excluding already-hooked PreToolUse): PostToolUse, PostToolUseFailure, Stop, StopFailure, SubagentStart, SubagentStop, PreCompact, PostCompact, UserPromptSubmit, SessionStart, SessionEnd, Notification.
+
+Keep `includeHookEvents: true` but correct its comment (verified NOT to emit hook events in this SDK version). The `handleSystemMessage` catch-all stays as defensive logging.
